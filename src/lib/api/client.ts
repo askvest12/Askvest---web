@@ -42,3 +42,13 @@ export async function apiPost<T>(path: `/api/${string}`, body: unknown, idempote
   }
   return json.data as T;
 }
+
+/** GET one of our /api routes. Throws ApiError like apiPost. */
+export async function apiGet<T>(path: `/api/${string}`): Promise<T> {
+  const res = await fetch(path, { credentials: "same-origin", cache: "no-store" }).catch(() => {
+    throw new ApiError(0, "network", "You seem to be offline. Check your connection and try again.");
+  });
+  const json = (await res.json().catch(() => ({}))) as { data?: T; error?: { code: string; message: string } };
+  if (!res.ok) throw new ApiError(res.status, json.error?.code ?? "unknown", json.error?.message ?? "Something went wrong. Please try again.");
+  return json.data as T;
+}

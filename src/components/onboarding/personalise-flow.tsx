@@ -13,7 +13,7 @@ import { randomId } from "@/lib/random-id";
 import { countryOptions, experienceOptions, goalOptions } from "@/lib/onboarding-options";
 import type { OnboardingInput } from "@/lib/validation/auth";
 
-type Step = 0 | 1 | 2 | 3; // 07 intro, 08 experience, 09 goals, 10 country
+type Step = 0 | 1 | 2 | 3 | 4; // 07 intro, 08 experience, 09 goals, 10 country, then "You're ready"
 const TOTAL = 4; // TODO(design): Figma shows 1/11, 2/4, 3/11, 4/11; using /4 until the counter is fixed
 
 export function PersonaliseFlow() {
@@ -39,11 +39,23 @@ export function PersonaliseFlow() {
     setError(null);
     if (!body) return setStep((s) => (s + 1) as Step);
     save.mutate(body, {
-      onSuccess: () => (step === 3 ? router.replace("/home") : setStep((s) => (s + 1) as Step)),
+      onSuccess: () => setStep((s) => (s + 1) as Step),
     });
   };
 
   const back = () => (step === 0 ? router.back() : setStep((s) => (s - 1) as Step));
+
+  if (step === 4) {
+    return (
+      <Ready
+        experience={experienceOptions.find((o) => o.value === familiarity)?.title ?? "Not set"}
+        goals={goals.length}
+        currencySet={countryId !== null}
+        onEdit={() => setStep(1)}
+        onDone={() => router.replace("/home")}
+      />
+    );
+  }
 
   return (
     <main className="flex min-h-dvh flex-1 flex-col px-5 pt-4 pb-[max(20px,env(safe-area-inset-bottom))]">
@@ -336,5 +348,59 @@ function Tick({ on, round }: { on: boolean; round?: boolean }) {
     >
       {on && <CheckIcon className="size-3" />}
     </span>
+  );
+}
+
+/** "training completed" frame: shown once personalisation is saved. */
+function Ready({ experience, goals, currencySet, onEdit, onDone }: { experience: string; goals: number; currencySet: boolean; onEdit: () => void; onDone: () => void }) {
+  return (
+    <main className="relative flex min-h-dvh flex-1 flex-col overflow-hidden bg-navy px-5 pt-10 pb-[max(24px,env(safe-area-inset-bottom))] text-white">
+      <div className="pointer-events-none absolute -top-40 -right-40 size-[420px] rounded-full bg-[#0c2a52]" aria-hidden="true" />
+      <div className="relative mx-auto grid size-[290px] place-items-center rounded-full border border-white/10" aria-hidden="true">
+        <div className="grid size-[200px] place-items-center rounded-full border border-white/15 bg-white/[0.03]">
+          <div className="grid size-[104px] place-items-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#c9fff5,#5de9d1_60%,#3cc9b4)] shadow-[0_0_40px_rgba(93,233,209,0.35)]">
+            <CheckIcon className="size-10 text-navy" />
+          </div>
+        </div>
+        <span className="absolute top-[18%] left-[6%] text-mint">✦</span>
+        <span className="absolute top-[6%] right-[26%] text-white/40">✦</span>
+        <span className="absolute right-[2%] bottom-[30%] text-[20px] text-mint">✦</span>
+        <span className="absolute bottom-[4%] left-[38%] text-mint">✦</span>
+      </div>
+
+      <h1 className="relative mt-6 text-center text-[29px] leading-tight font-extrabold tracking-tight italic">
+        You&apos;re ready to <span className="text-mint">explore</span>, <span className="text-mint">learn</span> and grow.
+      </h1>
+      <p className="relative mt-3 text-center text-[14.5px] leading-relaxed font-medium text-white/70">
+        Your AskVest journey starts here. Discover investments, ask questions and build your confidence one step at a time.
+      </p>
+
+      <section aria-label="Your setup" className="relative mt-6 rounded-[18px] border border-white/15 bg-white/[0.04] px-4 py-3.5">
+        <div className="flex items-center justify-between">
+          <p className="text-[11.5px] font-bold tracking-wide text-mint">YOUR SETUP</p>
+          <button type="button" onClick={onEdit} className="text-[13px] font-bold text-mint">
+            Edit
+          </button>
+        </div>
+        <dl className="mt-2 space-y-2.5 text-[13.5px]">
+          {[
+            ["Experience", experience],
+            ["Goals", goals === 0 ? "None selected" : `${goals} selected`],
+            ["Currency", currencySet ? "Set" : "Not set"],
+          ].map(([k, v]) => (
+            <div key={k} className="flex justify-between">
+              <dt className="font-medium text-white/65">{k}</dt>
+              <dd className="font-bold">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <div className="relative mt-auto pt-8">
+        <Button onClick={onDone} variant="mint">
+          Explore AskVest
+        </Button>
+      </div>
+    </main>
   );
 }
