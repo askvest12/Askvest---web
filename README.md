@@ -40,6 +40,7 @@ Mock test values (used while `BACKEND_API_URL` is empty):
 - Log in: password `Askvest2026x`. `unverified@askvest.test` goes to verify email, `newdevice@askvest.test` goes to the device code screen (code `123456`)
 - Forgot password: any email, then reset code `123456`
 - Personalisation: needs a logged-in session (log in first), then any answers
+- Home: "I agree" to the terms, then "Start practising" shows a sample practice portfolio. Real money stays blocked on identity verification. Resets when the dev server restarts
 
 Point at the real API by setting `BACKEND_API_URL` (e.g. the Render URL) in `.env.local`. The API docs are at `<BACKEND_API_URL>/scalar`.
 
@@ -54,6 +55,18 @@ Point at the real API by setting `BACKEND_API_URL` (e.g. the Render URL) in `.en
 | 05 to 05c Login | `/login` | Done (mock API, biometrics hidden) |
 | 06 Forgot password, Enter code, Set new password | `/forgot-password`, `/reset-password` | Done (code based, matches backend) |
 | 07 to 10b Personalisation | `/personalise` | Done (saves to `/account/onboarding` + `/compliance/country`, needs login) |
+| 01 Main Home (Real money / Practice mode) | `/home` | Done, see notes below |
+| Portfolio | `/portfolio` | Done |
+| Recent Activity, View All | `/activity` | Done (orders for the chosen mode) |
+| Explore | `/explore` | Done (catalog search, filters, watchlist) |
+| Notifications | `/notifications` | UI done. Empty state with the real API, sample list in mock mode |
+| Watchlist, View All | `/watchlist` | Done (Edit to remove) |
+| Send a gift, review, Gift sent | `/gift` | UI done. No backend endpoint: sending is off with the real API, works in mock mode |
+| Quick Actions: Deposit, Withdraw, Credit | `/funding/*` | Placeholders until designed (backend has `/real/funding/*`) |
+| You're ready (training completed) | end of `/personalise` | Done |
+| Ask AI | `/ask` | UI done, sample conversation |
+| Profile | `/profile` | Done. Menu sub-pages are placeholders |
+| Nav bar | all app tabs | Done |
 
 ## Backend contract (askvest12/AskVest)
 
@@ -62,6 +75,26 @@ Route handlers in `src/app/api/auth/*` call `/api/v1/auth/*` and unwrap the `{ s
 - Login sends device info (`installationId` from the `av_iid` cookie, platform `web`)
 - Tokens live in httpOnly cookies: `av_at` (access), `av_rt` (refresh, path `/api/auth`)
 - Backend errors are mapped to UI copy in `src/lib/api/errors.ts`
+
+## Home and the backend
+
+`GET /api/home?book=practice|real` loads everything in one call: `/account/me`, `/compliance/eligibility`, `/watchlist`, then the portfolio for the chosen mode (`/practice/account` + `/practice/portfolio`, or `/real/portfolio`), and hourly candles for the trend lines.
+- Practice is blocked until the user accepts Terms and Privacy (`consent_required`). Home shows the documents from `/compliance/documents` and accepts them via `/compliance/consents`
+- Then the practice account must be started (`POST /practice/account`)
+- Real money stays blocked until KYC, which isn't in the app yet
+- Today's change is real: holdings x (price - previousClose) from `/marketdata/prices`
+- Logos come from the catalog's `logoLink` (https only)
+
+### Sample data (tagged "Sample" on screen)
+
+The app screens follow Figma. Where the backend has no endpoint yet, our API routes return design data from `src/lib/api/sample-data.ts`, and the screen shows a small "Sample" tag:
+- Portfolio value chart (needs a value history endpoint)
+- Market Insights (needs a news/insights endpoint)
+- Notifications (needs a notifications endpoint)
+- Ask AI conversation (backend assistant exists, needs the AI processing consent flow designed)
+- Display currency: picker shows the Figma list, only USD can be chosen (backend values in USD, no display conversion)
+
+When an endpoint lands, swap the function in `sample-data.ts` (or the route) and remove the tag.
 
 ## Open items with backend and design
 

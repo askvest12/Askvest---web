@@ -2,13 +2,14 @@ import Link from "next/link";
 import { clsx } from "clsx";
 import type { ComponentProps, ReactNode } from "react";
 
-type Variant = "primary" | "secondary" | "social" | "apple";
+type Variant = "primary" | "secondary" | "social" | "apple" | "mint";
 
 const base =
   "inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-[var(--radius-field)] text-[16px] font-bold transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60";
 
 const variants: Record<Variant, string> = {
   primary: "bg-navy text-white hover:bg-navy-700",
+  mint: "bg-mint text-navy hover:bg-mint-600",
   secondary: "border border-line bg-white text-navy hover:bg-surface",
   social: "h-[52px] border border-line bg-white text-[15px] font-semibold text-navy hover:bg-surface",
   apple: "h-[52px] bg-black text-[15px] font-semibold text-white hover:bg-black/85",

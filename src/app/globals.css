@@ -23,6 +23,7 @@
   --color-danger: #c53030;
   --color-danger-50: #fdecec;
   --color-success: #17805f;
+  --color-teal: #0b7a70; /* Figma #0E8F84 section titles, darkened for WCAG AA */
 
   --radius-field: 14px;
   --radius-card: 16px;
