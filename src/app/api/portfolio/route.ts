@@ -2,21 +2,23 @@ import { useMocks } from "@/lib/api/server";
 import { authedFetch } from "@/lib/api/auth-call";
 import { getAccessToken } from "@/lib/api/session";
 import { fail, loadBook, parseBook, unauthenticated } from "@/lib/api/book";
-import { dayChange, getInstruments, getPrices, getSparklines, safeHttps } from "@/lib/api/market";
+import { getInstruments, getSparklines, safeHttps } from "@/lib/api/market";
 import { loadActivity } from "@/lib/api/activity";
-import { portfolioChart } from "@/lib/api/sample-data";
+import { loadSummary, parseCurrency } from "@/lib/api/feeds";
 import { mockPortfolio } from "@/lib/api/mock-home";
 import type { AllocationSlice, PortfolioDetail } from "@/lib/home-types";
 
 /**
- * Portfolio tab. Real: totals, holdings, today's change, allocation by
- * instrument kind (catalog) plus cash, and recent orders. Sample: value chart.
+ * Portfolio tab: holdings, /{book}/portfolio/summary (totals and today in the
+ * display currency), allocation by instrument kind (catalog) plus cash, and
+ * the unified activity feed. The chart loads from /api/performance.
  */
 export async function GET(request: Request) {
   const requested = parseBook(request);
+  const currency = parseCurrency(new URL(request.url).searchParams.get("currency"));
   if (useMocks) {
     if (!(await getAccessToken())) return unauthenticated();
-    return Response.json({ data: mockPortfolio(requested) });
+    return Response.json({ data: mockPortfolio(requested, currency) });
   }
 
   const me = await authedFetch<unknown>(request, "/account/me", { method: "GET" }); // refresh happens here, once
@@ -27,8 +29,8 @@ export async function GET(request: Request) {
 
   const holdings = book.state.status === "ready" ? book.state.portfolio.holdings : [];
   const ids = holdings.map((h) => h.instrumentId);
-  const [prices, catalog, sparklines, activity] = await Promise.all([
-    getPrices(request, ids),
+  const [summaryRes, catalog, sparklines, activity] = await Promise.all([
+    book.state.status === "ready" ? loadSummary(request, book.book, currency).then((r) => (r.ok || currency === "USD" ? r : loadSummary(request, book.book, "USD"))) : Promise.resolve(null),
     getInstruments(request, ids),
     getSparklines(request, ids),
     book.state.status === "ready" ? loadActivity(request, book.book, 3) : Promise.resolve([]),
@@ -51,11 +53,11 @@ export async function GET(request: Request) {
   const data: PortfolioDetail = {
     book: book.book,
     state: book.state,
-    today: dayChange(holdings, prices),
+    today: summaryRes?.ok ? summaryRes.summary.today : null,
     allocation,
     activity: activity ?? [],
     sparklines,
-    chart: portfolioChart(),
+    summary: summaryRes?.ok ? summaryRes.summary : null,
   };
   return Response.json({ data });
 }

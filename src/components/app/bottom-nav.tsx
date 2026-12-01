@@ -17,7 +17,7 @@ const tabs = [
 /** Figma "Nav bar": five tabs with the raised Ask AI button in the middle. */
 export function BottomNav() {
   const path = usePathname();
-  if (path === "/notifications" || path === "/gift") return null; // Figma: no nav bar on these
+  if (path === "/notifications" || path === "/gift" || path.startsWith("/funding/")) return null; // Figma: no nav bar on these
   return (
     <nav
       aria-label="Main"

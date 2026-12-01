@@ -42,3 +42,40 @@ export function useBook(): [Book | null, (b: Book) => void] {
   }, []);
   return [book, set];
 }
+
+// Display currency for real-money values, remembered per browser like the mode.
+const CUR_KEY = "av_currency";
+const curListeners = new Set<() => void>();
+let curMemory: string | null = null;
+const CURRENCIES = ["USD", "EUR", "NGN", "GBP", "GHS"];
+
+function readCurrency(): string {
+  try {
+    const v = window.localStorage.getItem(CUR_KEY);
+    return v && CURRENCIES.includes(v) ? v : "USD";
+  } catch {
+    return "USD";
+  }
+}
+
+export function useDisplayCurrency(): [string, (c: string) => void] {
+  const value = useSyncExternalStore(
+    (cb) => {
+      curListeners.add(cb);
+      return () => curListeners.delete(cb);
+    },
+    () => curMemory ?? readCurrency(),
+    () => "USD",
+  );
+  const set = useCallback((c: string) => {
+    if (!CURRENCIES.includes(c)) return;
+    curMemory = c;
+    try {
+      window.localStorage.setItem(CUR_KEY, c);
+    } catch {
+      /* storage unavailable */
+    }
+    curListeners.forEach((l) => l());
+  }, []);
+  return [value, set];
+}

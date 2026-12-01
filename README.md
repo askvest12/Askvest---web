@@ -59,10 +59,13 @@ Point at the real API by setting `BACKEND_API_URL` (e.g. the Render URL) in `.en
 | Portfolio | `/portfolio` | Done |
 | Recent Activity, View All | `/activity` | Done (orders for the chosen mode) |
 | Explore | `/explore` | Done (catalog search, filters, watchlist) |
-| Notifications | `/notifications` | UI done. Empty state with the real API, sample list in mock mode |
+| Notifications | `/notifications` | Done (`/notifications`) |
 | Watchlist, View All | `/watchlist` | Done (Edit to remove) |
-| Send a gift, review, Gift sent | `/gift` | UI done. No backend endpoint: sending is off with the real API, works in mock mode |
-| Quick Actions: Deposit, Withdraw, Credit | `/funding/*` | Placeholders until designed (backend has `/real/funding/*`) |
+| Send a gift, review, Gift sent, receipt | `/gift` | Done (`/real/gifts`) |
+| Deposit (crypto, currency) | `/funding/deposit` | Done |
+| Withdraw, review, PIN, progress, success, failed | `/funding/withdraw` | Done |
+| Credit, Add bank account | `/funding/*` | Placeholders until designed |
+| New real-money account (Finish setting up) | `/home` (Real money) | Done |
 | You're ready (training completed) | end of `/personalise` | Done |
 | Ask AI | `/ask` | UI done, sample conversation |
 | Profile | `/profile` | Done. Menu sub-pages are placeholders |
@@ -85,16 +88,18 @@ Route handlers in `src/app/api/auth/*` call `/api/v1/auth/*` and unwrap the `{ s
 - Today's change is real: holdings x (price - previousClose) from `/marketdata/prices`
 - Logos come from the catalog's `logoLink` (https only)
 
-### Sample data (tagged "Sample" on screen)
+### Wired to the backend (phases 11 to 17)
 
-The app screens follow Figma. Where the backend has no endpoint yet, our API routes return design data from `src/lib/api/sample-data.ts`, and the screen shows a small "Sample" tag:
-- Portfolio value chart (needs a value history endpoint)
-- Market Insights (needs a news/insights endpoint)
-- Notifications (needs a notifications endpoint)
-- Ask AI conversation (backend assistant exists, needs the AI processing consent flow designed)
-- Display currency: picker shows the Figma list, only USD can be chosen (backend values in USD, no display conversion)
+- Home: `/{book}/portfolio/summary?currency` (value, today, summary card in the display currency, falls back to USD if the backend has no rate), `/{book}/portfolio/performance?range` (chart), `/onboarding/checklist` + `/marketdata/popular` (the "Finish setting up" Home for a new real-money account), `/insights`, `/notifications/unread-count`
+- Notifications: `/notifications`, mark one or all read
+- Activity: `/{book}/activity` (orders, trades, deposits, withdrawals, conversions)
+- Gifts: `POST /real/gifts` (token or USD cash, by email). The backend returns a claim code the sender shares
+- Deposit: crypto addresses from `/real/wallets`, bank details from `/real/funding/accounts`
+- Withdraw: preview, then PIN step-up (`/auth/step-up`, purpose `authorize_withdrawal`, bound to the preview's terms hash), then place, then poll until completed or failed. PIN is 6 digits (backend rule)
 
-When an endpoint lands, swap the function in `sample-data.ts` (or the route) and remove the tag.
+Mock mode (BACKEND_API_URL empty) runs every flow with sample data from `src/lib/api/sample-data.ts`, `mock-home.ts` and `mock-funding.ts`:
+- Withdraw PIN `123456`. GTBank completes after a few seconds, Access Bank fails (bank rejected)
+- Gift claim code `K7Q2-9XMT`
 
 ## Open items with backend and design
 
