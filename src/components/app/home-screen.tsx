@@ -10,23 +10,24 @@ import { InfoIcon } from "@/components/ui/feedback";
 import { LogoMark } from "@/components/ui/logo";
 import { apiGet, apiPost, ApiError } from "@/lib/api/client";
 import { randomId } from "@/lib/random-id";
-import type { Book, BookState, HomeData, Holding, Insight, Portfolio, WatchItem } from "@/lib/home-types";
-import { ArrowInIcon, BellIcon, BookmarkIcon, CapIcon, ChartBarsIcon, GiftSmallIcon, HeadsetIcon, NewsIcon, RefreshIcon, WalletIcon } from "./nav-icons";
+import type { Book, BookState, HomeData, Holding, Portfolio, Summary as SummaryData, WatchItem } from "@/lib/home-types";
+import { ArrowInIcon, BellIcon, BookmarkIcon, CapIcon, ChartBarsIcon, CheckSmallIcon, ChevronRightIcon, DocIcon, GiftSmallIcon, HeadsetIcon, NewsIcon, PlusIcon, RefreshIcon, RocketIcon, WalletIcon } from "./nav-icons";
 import { Sparkline } from "./sparkline";
 import { AssetLogo, CurrencySheet, PortfolioHero, SampleTag, SectionHead } from "./ui";
-import { DOC_LABELS, greeting, initials, money, price, signedMoney, signedPercent } from "./format";
-import { useBook } from "./use-book";
+import { ago, DOC_LABELS, greeting, initials, money, moneyIn, price, signedMoneyIn, signedPercent } from "./format";
+import { useBook, useDisplayCurrency } from "./use-book";
 
 /** 01 · Main Home (Real money / Practice mode), from Figma. */
 export function HomeScreen() {
   const router = useRouter();
   const qc = useQueryClient();
   const [book, setBook] = useBook();
+  const [currency, setCurrency] = useDisplayCurrency();
   const [hidden, setHidden] = useState(false);
 
   const home = useQuery({
-    queryKey: ["home", book],
-    queryFn: () => apiGet<HomeData>(`/api/home${book ? `?book=${book}` : ""}`),
+    queryKey: ["home", book, currency],
+    queryFn: () => apiGet<HomeData>(`/api/home?${new URLSearchParams({ ...(book ? { book } : {}), currency })}`),
     retry: (count, err) => !(err instanceof ApiError && err.status === 401) && count < 1,
     // Prices go stale: refresh when the user comes back to the app.
     refetchOnWindowFocus: true,
@@ -75,7 +76,7 @@ export function HomeScreen() {
         <>
           {home.isError && <StaleBanner savedAt={home.dataUpdatedAt} onRetry={() => home.refetch()} retrying={home.isFetching} />}
           <div className={clsx(home.isError && "pointer-events-none opacity-55 grayscale-[35%]")} aria-hidden={home.isError || undefined}>
-            <Body data={data} hidden={hidden} setHidden={setHidden} refresh={refresh} onReload={() => home.refetch()} reloading={home.isFetching} />
+            <Body data={data} hidden={hidden} setHidden={setHidden} refresh={refresh} onReload={() => home.refetch()} reloading={home.isFetching} currency={currency} setCurrency={setCurrency} setBook={setBook} />
           </div>
           {home.isFetching && !home.isError && <RefreshOverlay />}
         </>
@@ -84,33 +85,75 @@ export function HomeScreen() {
   );
 }
 
-function Body({ data, hidden, setHidden, refresh, onReload, reloading }: { data: HomeData; hidden: boolean; setHidden: (f: (h: boolean) => boolean) => void; refresh: () => void; onReload: () => void; reloading: boolean }) {
+function Body({
+  data,
+  hidden,
+  setHidden,
+  refresh,
+  onReload,
+  reloading,
+  currency,
+  setCurrency,
+  setBook,
+}: {
+  data: HomeData;
+  hidden: boolean;
+  setHidden: (f: (h: boolean) => boolean) => void;
+  refresh: () => void;
+  onReload: () => void;
+  reloading: boolean;
+  currency: string;
+  setCurrency: (c: string) => void;
+  setBook: (b: Book) => void;
+}) {
   const real = data.book === "real";
   const ready = data.state.status === "ready";
   const [currencyOpen, setCurrencyOpen] = useState(false);
+  const currencyControls = (
+    <span className="flex items-center gap-2">
+      <button onClick={onReload} disabled={reloading} aria-label="Refresh prices" className="grid size-8 place-items-center rounded-full border border-white/25 text-white disabled:opacity-60">
+        <RefreshIcon className={clsx("size-4", reloading && "animate-spin")} />
+      </button>
+      <button onClick={() => setCurrencyOpen(true)} aria-label={`Display currency: ${data.currency}`} className="flex h-8 items-center gap-1 rounded-full border border-white/25 px-3 text-[12.5px] font-bold text-white">
+        {data.currency} <span aria-hidden="true">▾</span>
+      </button>
+    </span>
+  );
+  const sheet = (
+    <CurrencySheet
+      key={data.currency}
+      open={currencyOpen}
+      onClose={() => setCurrencyOpen(false)}
+      value={data.currency}
+      onApply={setCurrency}
+      unavailable={currency !== data.currency && ready ? currency : null}
+    />
+  );
+
+  // New real-money account (Figma "new screen"): checklist instead of a portfolio.
+  if (real && data.checklist && (!ready || data.summary?.empty)) {
+    return (
+      <>
+        <FreshHome data={data} controls={ready ? currencyControls : null} onPractice={() => setBook("practice")} />
+        {sheet}
+      </>
+    );
+  }
+
   return (
     <>
       <div className="mt-4">
         <PortfolioHero
           book={data.book}
           title={real ? "Your Portfolio" : "Practice Portfolio"}
-          value={ready ? (data.state as Extract<BookState, { status: "ready" }>).portfolio.totals.totalValue : null}
+          value={ready ? (data.summary?.balance ?? (data.state as Extract<BookState, { status: "ready" }>).portfolio.totals.totalValue) : null}
           today={data.today}
-          chart={ready ? data.chart : undefined}
+          currency={data.currency}
           hidden={hidden}
           onToggleHidden={() => setHidden((h) => !h)}
           action={
             real ? (
-              ready && (
-                <span className="flex items-center gap-2">
-                  <button onClick={onReload} disabled={reloading} aria-label="Refresh prices" className="grid size-8 place-items-center rounded-full border border-white/25 text-white disabled:opacity-60">
-                    <RefreshIcon className={clsx("size-4", reloading && "animate-spin")} />
-                  </button>
-                  <button onClick={() => setCurrencyOpen(true)} aria-label="Display currency: US Dollar" className="flex h-8 items-center gap-1 rounded-full border border-white/25 px-3 text-[12.5px] font-bold text-white">
-                    USD <span aria-hidden="true">▾</span>
-                  </button>
-                </span>
-              )
+              ready && currencyControls
             ) : (
               <span className="flex items-center gap-1.5 rounded-full bg-navy px-2.5 py-1 text-[11px] font-bold tracking-wide text-mint">
                 <span className="size-1.5 rounded-full bg-mint" aria-hidden="true" />
@@ -123,9 +166,9 @@ function Body({ data, hidden, setHidden, refresh, onReload, reloading }: { data:
         </PortfolioHero>
       </div>
 
-      {ready && <Summary portfolio={(data.state as Extract<BookState, { status: "ready" }>).portfolio} book={data.book} hidden={hidden} />}
+      {ready && <Summary portfolio={(data.state as Extract<BookState, { status: "ready" }>).portfolio} summary={data.summary} book={data.book} hidden={hidden} />}
       {real && <QuickActions />}
-      <CurrencySheet open={currencyOpen} onClose={() => setCurrencyOpen(false)} />
+      {sheet}
       {ready && <Holdings data={data} holdings={(data.state as Extract<BookState, { status: "ready" }>).portfolio.holdings} hidden={hidden} />}
 
       <p className="mt-5 flex gap-2 rounded-[14px] bg-surface-mint px-3.5 py-3 text-[12.5px] leading-snug font-medium text-ink-muted">
@@ -134,7 +177,7 @@ function Body({ data, hidden, setHidden, refresh, onReload, reloading }: { data:
       </p>
 
       <Watchlist items={data.watchlist} sparklines={data.sparklines} onChanged={refresh} />
-      <Insights items={data.insights.items} />
+      <Insights insights={data.insights} />
     </>
   );
 }
@@ -154,7 +197,7 @@ function Header({ data }: { data?: HomeData }) {
       </Link>
       <Link href="/notifications" aria-label="Notifications" className="relative grid size-11 place-items-center rounded-full border border-line text-navy">
         <BellIcon className="size-5" />
-        {data?.hasUnread && <span className="absolute top-2.5 right-3 size-2 rounded-full bg-mint ring-2 ring-white" aria-hidden="true" />}
+        {!!data?.unread && <span className="absolute top-2.5 right-3 size-2 rounded-full bg-mint ring-2 ring-white" aria-hidden="true" />}
       </Link>
     </header>
   );
@@ -254,29 +297,31 @@ function StartPractice({ onChanged }: { onChanged: () => void }) {
   );
 }
 
-function Summary({ portfolio, book, hidden }: { portfolio: Portfolio; book: Book; hidden: boolean }) {
-  const { totals } = portfolio;
-  const pct = totals.costBasis > 0 ? (totals.unrealized / totals.costBasis) * 100 : null;
-  const mask = (s: string) => (hidden ? "••••" : s);
+function Summary({ portfolio, summary, book, hidden }: { portfolio: Portfolio; summary: SummaryData | null; book: Book; hidden: boolean }) {
+  // Prefer the backend summary (display currency); fall back to portfolio totals in USD.
+  const t = portfolio.totals;
+  const cur = book === "practice" ? "CREDITS" : (summary?.currency ?? "USD");
+  const v = summary ?? { totalInvested: t.costBasis, currentValue: t.holdingsValue, unrealized: t.unrealized, unrealizedPercent: t.costBasis > 0 ? (t.unrealized / t.costBasis) * 100 : null, realized: t.realized };
+  const mask = (x: string) => (hidden ? "••••" : x);
   return (
     <section aria-label="Summary" className="mt-4 rounded-[var(--radius-card)] border border-line bg-white p-4">
       <div className="grid grid-cols-2 divide-x divide-line">
         <div className="pr-3">
           <p className="text-[12.5px] font-medium text-ink-muted">Total invested</p>
-          <p className="mt-0.5 text-[20px] font-extrabold text-navy">{mask(money(totals.costBasis, book))}</p>
+          <p className="mt-0.5 text-[20px] font-extrabold text-navy">{mask(moneyIn(v.totalInvested, cur))}</p>
           <p className="mt-2 inline-block rounded-md bg-mint-50 px-2 py-1 text-[11px] font-semibold text-navy">
             Unrealized gain{" "}
-            <span className={totals.unrealized < 0 ? "text-danger" : "text-success"}>
-              {mask(signedMoney(totals.unrealized, book))}
-              {pct !== null && !hidden && ` (${signedPercent(pct)})`}
+            <span className={v.unrealized < 0 ? "text-danger" : "text-success"}>
+              {mask(signedMoneyIn(v.unrealized, cur))}
+              {v.unrealizedPercent !== null && !hidden && ` (${signedPercent(v.unrealizedPercent)})`}
             </span>
           </p>
         </div>
         <div className="pl-3">
           <p className="text-[12.5px] font-medium text-ink-muted">Current value</p>
-          <p className="mt-0.5 text-[20px] font-extrabold text-navy">{mask(money(totals.holdingsValue, book))}</p>
+          <p className="mt-0.5 text-[20px] font-extrabold text-navy">{mask(moneyIn(v.currentValue, cur))}</p>
           <p className="mt-2 inline-block rounded-md bg-mint-50 px-2 py-1 text-[11px] font-semibold text-navy">
-            Realized gain <span className={totals.realized < 0 ? "text-danger" : "text-success"}>{mask(signedMoney(totals.realized, book))}</span>
+            Realized gain <span className={v.realized < 0 ? "text-danger" : "text-success"}>{mask(signedMoneyIn(v.realized, cur))}</span>
           </p>
         </div>
       </div>
@@ -383,20 +428,21 @@ function Watchlist({ items, sparklines, onChanged }: { items: WatchItem[]; spark
   );
 }
 
-function Insights({ items }: { items: Insight[] }) {
+function Insights({ insights }: { insights: HomeData["insights"] }) {
+  if (insights.items.length === 0) return null;
   return (
     <section aria-labelledby="insights-h" className="mt-7">
       <div id="insights-h">
-        <SectionHead title="Market Insights" extra={<SampleTag />} tone="teal" />
+        <SectionHead title="Market Insights" extra={insights.sample ? <SampleTag /> : undefined} tone="teal" />
       </div>
-      <p className="mt-0.5 text-[13px] font-medium text-ink-muted">Facts first. Interpretation is always labelled.</p>
+      <p className="mt-0.5 text-[13px] font-medium text-ink-muted">{insights.disclaimer ?? "Facts first. Interpretation is always labelled."}</p>
       <ul className="mt-3 space-y-3">
-        {items.map((i) => (
+        {insights.items.map((i) => (
           <li key={i.id} className="rounded-[var(--radius-card)] border border-line bg-white p-4">
             <div className="flex items-center gap-2">
               <span className="rounded-full bg-navy px-2.5 py-1 text-[10.5px] font-bold tracking-wide text-white">{i.tag}</span>
               <span className="rounded-full border border-line px-2.5 py-1 text-[10.5px] font-bold tracking-wide text-ink-muted">{i.kind}</span>
-              <span className="ml-auto text-[12px] font-medium text-ink-subtle">{i.ago}</span>
+              <span className="ml-auto text-[12px] font-medium text-ink-subtle">{ago(i.publishedAt)}</span>
             </div>
             <div className="mt-2.5 flex gap-3">
               <div className="min-w-0 flex-1">
@@ -405,18 +451,174 @@ function Insights({ items }: { items: Insight[] }) {
               </div>
               <InsightThumb image={i.image} />
             </div>
-            {i.symbol && i.move !== undefined && (
-              <p className="mt-2.5 flex items-center gap-2 text-[12.5px] font-bold">
-                <span className="rounded-full bg-surface px-2.5 py-1 text-navy">{i.symbol}</span>
+            <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[12px] font-semibold">
+              {i.symbol && <span className="rounded-full bg-surface px-2.5 py-1 text-navy">{i.symbol}</span>}
+              {i.move != null && (
                 <span className={i.move < 0 ? "text-danger" : "text-success"}>
                   {i.move < 0 ? "▼" : "▲"} {Math.abs(i.move).toFixed(2)}%
                 </span>
-              </p>
-            )}
+              )}
+              {i.link ? (
+                <a href={i.link} target="_blank" rel="noopener noreferrer" className="ml-auto text-ink-muted underline underline-offset-2">
+                  {i.source}
+                </a>
+              ) : (
+                <span className="ml-auto text-ink-subtle">{i.source}</span>
+              )}
+            </div>
           </li>
         ))}
       </ul>
     </section>
+  );
+}
+
+const STEP_COPY: Record<string, { title: string; note: string; href?: string; cta?: string }> = {
+  create_account: { title: "Create your account", note: "Done" },
+  verify_identity: { title: "Verify your identity", note: "Takes about 2 minutes", href: "/profile/verification", cta: "Start" },
+  add_money: { title: "Add money", note: "Fund your account to start investing", href: "/funding/deposit" },
+  first_investment: { title: "Make your first investment", note: "Stocks, ETFs and T-bills", href: "/explore" },
+};
+
+/** Figma "new screen": a real-money account that isn't funded or verified yet. */
+function FreshHome({ data, controls, onPractice }: { data: HomeData; controls: React.ReactNode; onPractice: () => void }) {
+  const c = data.checklist!;
+  const cur = data.currency;
+  return (
+    <>
+      <section aria-label="Your portfolio" className="relative mt-4 overflow-hidden rounded-[24px] bg-[linear-gradient(160deg,#113a68_0%,#03193d_60%)] p-5 text-white">
+        <div className="flex items-center justify-between">
+          <p className="text-[14px] font-semibold text-mint">Your Portfolio</p>
+          {controls}
+        </div>
+        <p className="mt-1 text-[38px] leading-tight font-extrabold tracking-tight">{moneyIn(data.summary?.balance ?? 0, cur)}</p>
+        <p className="text-[13.5px] font-medium text-white/70">{data.state.status === "ready" ? "Your account is ready" : "Finish setting up to start investing"}</p>
+        <div className="mt-5 flex items-center gap-2" aria-hidden="true">
+          <span className="h-px flex-1 border-t-2 border-dashed border-white/25" />
+          <span className="size-3 rounded-full border-2 border-mint" />
+        </div>
+        <div className="mt-5 grid grid-cols-[1.4fr_1fr] gap-3">
+          <Link href="/funding/deposit" className="flex h-12 items-center justify-center gap-2 rounded-[14px] bg-mint text-[15px] font-bold text-navy">
+            <PlusIcon className="size-5" /> Add money
+          </Link>
+          <button onClick={onPractice} className="flex h-12 items-center justify-center gap-2 rounded-[14px] border border-white/30 text-[15px] font-bold text-white">
+            <RocketIcon className="size-5" /> Practice
+          </button>
+        </div>
+      </section>
+
+      <QuickActions />
+
+      <section aria-labelledby="setup-h" className="mt-6">
+        <div className="flex items-center justify-between">
+          <h2 id="setup-h" className="text-[17px] font-extrabold text-teal">
+            Finish setting up
+          </h2>
+          <p className="text-[14px] font-bold text-teal">
+            {c.completed} of {c.total}
+          </p>
+        </div>
+        <div className="mt-3 rounded-[var(--radius-card)] border border-line bg-white p-4">
+          <div className="h-2 overflow-hidden rounded-full bg-surface" role="progressbar" aria-valuemin={0} aria-valuemax={c.total} aria-valuenow={c.completed} aria-label="Setup progress">
+            <div className="h-full rounded-full bg-mint" style={{ width: `${(c.completed / Math.max(1, c.total)) * 100}%` }} />
+          </div>
+          <ul className="mt-2 divide-y divide-line">
+            {c.steps.map((st) => {
+              const copy = STEP_COPY[st.id] ?? { title: st.id, note: "" };
+              const done = st.status === "done";
+              const locked = st.status === "locked";
+              const body = (
+                <>
+                  <span className={clsx("grid size-9 shrink-0 place-items-center rounded-full", done ? "bg-mint text-navy" : "bg-surface text-navy")} aria-hidden="true">
+                    {done ? <CheckSmallIcon className="size-5" /> : <ChevronRightIcon className="size-4" />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className={clsx("block text-[15px] font-bold", done ? "text-ink-subtle" : "text-navy")}>{copy.title}</span>
+                    <span className="block text-[12.5px] font-medium text-ink-muted">{done ? "Done" : locked ? "Unlocks after you verify your identity" : st.minutes ? `Takes about ${st.minutes} minutes` : copy.note}</span>
+                  </span>
+                  {!done && !locked && copy.cta ? (
+                    <span className="rounded-full bg-navy px-4 py-1.5 text-[13px] font-bold text-white">{copy.cta}</span>
+                  ) : !done && !locked ? (
+                    <ChevronRightIcon className="size-5 text-ink-subtle" />
+                  ) : null}
+                </>
+              );
+              return (
+                <li key={st.id}>
+                  {!done && !locked && copy.href ? (
+                    <Link href={copy.href} className="flex items-center gap-3 py-3">
+                      {body}
+                    </Link>
+                  ) : (
+                    <div className={clsx("flex items-center gap-3 py-3", locked && "opacity-60")}>{body}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </section>
+
+      {data.popular.length > 0 && (
+        <section aria-labelledby="popular-h" className="mt-6">
+          <div id="popular-h">
+            <SectionHead title="Popular" href="/explore" linkLabel="View All" tone="teal" />
+          </div>
+          <ul className="mt-3 grid grid-cols-3 gap-2.5">
+            {data.popular.map((p) => (
+              <li key={p.instrumentId} className="rounded-[16px] border border-line bg-white p-3">
+                <AssetLogo logo={p.logo} symbol={p.symbol} className="size-10" />
+                <p className="mt-3 text-[15px] font-extrabold text-navy">{p.symbol}</p>
+                <p className="text-[12.5px] font-medium text-ink-muted">{p.price === null ? "No price" : price(p.price, p.currency)}</p>
+                {p.changePercent != null && (
+                  <span className={clsx("mt-2 inline-block rounded-md px-2 py-0.5 text-[11.5px] font-bold", p.changePercent < 0 ? "bg-danger-50 text-danger" : "bg-mint-50 text-success")}>
+                    {signedPercent(p.changePercent)}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section aria-labelledby="recent-h" className="mt-6">
+        <h2 id="recent-h" className="text-[17px] font-extrabold text-teal">
+          Recent activity
+        </h2>
+        {data.recent.length === 0 ? (
+          <div className="mt-3 flex flex-col items-center rounded-[var(--radius-card)] border border-line bg-white px-6 py-6 text-center">
+            <span className="grid size-12 place-items-center rounded-full bg-surface-mint text-navy" aria-hidden="true">
+              <DocIcon className="size-6" />
+            </span>
+            <p className="mt-3 text-[15.5px] font-extrabold text-navy">No activity yet</p>
+            <p className="mt-1 text-[13px] font-medium text-ink-muted">Your deposits and trades will show up here.</p>
+          </div>
+        ) : (
+          <ul className="mt-3 divide-y divide-line rounded-[var(--radius-card)] border border-line bg-white px-4">
+            {data.recent.map((a) => (
+              <li key={a.id} className="flex items-center justify-between gap-3 py-3">
+                <span className="min-w-0">
+                  <span className="block truncate text-[14px] font-bold text-navy">{a.title}</span>
+                  <span className="block text-[12.5px] font-medium text-ink-muted">{a.detail}</span>
+                </span>
+                {a.amount !== null && <span className="text-[14px] font-bold text-navy">{signedMoneyIn(a.amount, "USD")}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <button onClick={onPractice} className="mt-6 flex w-full items-center gap-3 rounded-[18px] border border-mint-100 bg-mint-50 p-4 text-left">
+        <span className="grid size-12 shrink-0 place-items-center rounded-[14px] bg-teal text-white" aria-hidden="true">
+          <RocketIcon className="size-6" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15.5px] font-extrabold text-navy">Want to try first?</span>
+          <span className="block text-[13px] font-medium text-ink-muted">Practice with virtual money. No risk.</span>
+        </span>
+        <ChevronRightIcon className="size-5 text-navy" />
+      </button>
+    </>
   );
 }
 

@@ -11,7 +11,7 @@ import { Sparkline } from "./sparkline";
 import { AssetLogo, PillTabs, ScreenHeader } from "./ui";
 import { price, signedPercent } from "./format";
 
-type Filter = "featured" | "popular" | "etf" | "stock" | "crypto" | "pre-ipo";
+type Filter = "featured" | "popular" | "etf" | "stock" | "t-bills" | "crypto" | "pre-ipo" | "bonds" | "mutual-funds" | "real-estate";
 type Result = { unsupported: boolean; items: ExploreItem[]; sparklines?: Record<string, number[]> };
 
 /** Explore, from Figma: catalog search with filters, prices and watchlist toggle. */
@@ -66,8 +66,12 @@ export function ExploreScreen() {
           { value: "popular", label: "Popular" },
           { value: "etf", label: "ETFs" },
           { value: "stock", label: "Stocks" },
+          { value: "t-bills", label: "T-bills" },
           { value: "crypto", label: "Crypto" },
           { value: "pre-ipo", label: "Pre-IPO" },
+          { value: "bonds", label: "Bonds" },
+          { value: "mutual-funds", label: "Mutual Funds" },
+          { value: "real-estate", label: "Real Estate" },
         ]}
       />
 

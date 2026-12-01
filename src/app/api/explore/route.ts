@@ -6,13 +6,14 @@ import { changePercent, getPrices, getSparklines, safeHttps, searchCatalog } fro
 import { mockExplore } from "@/lib/api/mock-home";
 import type { ExploreItem, WatchItem } from "@/lib/home-types";
 
-const FILTERS = ["featured", "popular", "etf", "stock", "crypto", "pre-ipo"] as const;
+const FILTERS = ["featured", "popular", "etf", "stock", "t-bills", "crypto", "pre-ipo", "bonds", "mutual-funds", "real-estate"] as const;
+// The catalog has stocks and ETFs only; the other Figma filters say "coming soon".
+const UNSUPPORTED: Filter[] = ["t-bills", "crypto", "pre-ipo", "bonds", "mutual-funds", "real-estate"];
 type Filter = (typeof FILTERS)[number];
 
 /**
  * Explore: catalog search (/catalog/instruments?search&kind) with prices,
- * trend lines and watchlist state. The catalog only has stocks and ETFs, so
- * Crypto and Pre-IPO return an empty list with `unsupported: true`.
+ * trend lines and watchlist state.
  */
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
@@ -23,7 +24,7 @@ export async function GET(request: Request) {
     if (!(await getAccessToken())) return unauthenticated();
     return Response.json({ data: mockExplore(q, filter) });
   }
-  if (filter === "crypto" || filter === "pre-ipo") return Response.json({ data: { unsupported: true, items: [] } });
+  if (UNSUPPORTED.includes(filter)) return Response.json({ data: { unsupported: true, items: [] } });
 
   const me = await authedFetch<unknown>(request, "/account/me", { method: "GET" });
   if (!me.ok) return fail(me.error, me.status);

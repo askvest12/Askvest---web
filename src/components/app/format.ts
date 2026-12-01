@@ -21,7 +21,7 @@ export function signedPercent(value: number) {
 export function price(value: number, currency: string | null) {
   if (currency && /^[A-Z]{3}$/.test(currency)) {
     try {
-      return new Intl.NumberFormat("en-US", { style: "currency", currency }).format(value);
+      return new Intl.NumberFormat("en-US", { style: "currency", currency, currencyDisplay: "narrowSymbol" }).format(value);
     } catch {
       /* unknown currency code: fall through */
     }
@@ -47,3 +47,30 @@ export const DOC_LABELS: Record<string, string> = {
   token_disclosure: "Token Disclosure",
   ai_processing: "AI Processing Notice",
 };
+
+/** Money in a display currency. "CREDITS" adds the practice suffix, "PLAIN" is just the number. */
+export function moneyIn(value: number, currency: string) {
+  if (currency === "CREDITS") return `${num.format(value)} cr`;
+  if (currency === "PLAIN") return num.format(value);
+  try {
+    return new Intl.NumberFormat("en-US", { style: "currency", currency, currencyDisplay: "narrowSymbol" }).format(value);
+  } catch {
+    return `${num.format(value)} ${currency}`;
+  }
+}
+
+export function signedMoneyIn(value: number, currency: string) {
+  const sign = value > 0 ? "+" : value < 0 ? "-" : "";
+  return `${sign}${moneyIn(Math.abs(value), currency)}`;
+}
+
+/** "2h ago", "Yesterday", "Nov 12". */
+export function ago(iso: string, now = Date.now()) {
+  const mins = Math.max(0, Math.round((now - Date.parse(iso)) / 60_000));
+  if (mins < 1) return "Now";
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  if (hours < 48) return "Yesterday";
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(new Date(iso));
+}

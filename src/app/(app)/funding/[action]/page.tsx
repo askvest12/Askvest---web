@@ -2,12 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ScreenHeader } from "@/components/app/ui";
 
-// Quick Actions targets. The backend has real-money funding endpoints
-// (/real/funding/...), but these screens aren't designed yet.
+// Funding pages that aren't designed yet. Deposit and Withdraw have their own routes.
 const ACTIONS: Record<string, { title: string; note: string }> = {
-  deposit: { title: "Deposit", note: "Add money to your real money account. This screen is coming soon." },
-  withdraw: { title: "Withdraw", note: "Move money out to your bank or wallet. This screen is coming soon." },
   credit: { title: "Credit", note: "Credit options are coming soon." },
+  "bank-accounts": { title: "Add bank account", note: "Adding a bank account is coming soon. It needs a design for the bank details form and PIN confirmation." },
 };
 
 export function generateStaticParams() {

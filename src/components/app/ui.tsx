@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { clsx } from "clsx";
 import { BackButton } from "@/components/ui/back-button";
-import type { Book, ChartRange, ChartSeries, DayChange } from "@/lib/home-types";
+import { useQuery } from "@tanstack/react-query";
+import { apiGet } from "@/lib/api/client";
+import type { Book, ChartRange, DayChange, Performance } from "@/lib/home-types";
 import { EyeIcon } from "./nav-icons";
-import { money, signedMoney, signedPercent } from "./format";
+import { moneyIn, signedMoneyIn, signedPercent } from "./format";
 
 /** Back button + centred title, as on Portfolio, Activity, Explore, Notifications. */
 export function ScreenHeader({ title, right, back = "/home" }: { title: string; right?: ReactNode; back?: string }) {
@@ -128,7 +130,8 @@ export function PortfolioHero({
   title,
   value,
   today,
-  chart,
+  currency = "USD",
+  withChart = true,
   hidden,
   onToggleHidden,
   action,
@@ -138,7 +141,9 @@ export function PortfolioHero({
   title: string;
   value: number | null;
   today: DayChange | null;
-  chart?: ChartSeries;
+  /** Display currency for real money (practice is always shown in credits). */
+  currency?: string;
+  withChart?: boolean;
   hidden: boolean;
   onToggleHidden: () => void;
   action?: ReactNode;
@@ -147,6 +152,13 @@ export function PortfolioHero({
   const dark = book === "real";
   const [range, setRange] = useState<ChartRange>("1D");
   const up = (today?.amount ?? 0) >= 0;
+  const cur = book === "real" ? currency : "CREDITS";
+  const perf = useQuery({
+    queryKey: ["performance", book, range, currency],
+    queryFn: () => apiGet<Performance>(`/api/performance?${new URLSearchParams({ book, range, currency })}`),
+    enabled: withChart && value !== null,
+    placeholderData: (prev) => prev,
+  });
   return (
     <section
       aria-label={title}
@@ -172,25 +184,31 @@ export function PortfolioHero({
       ) : (
         <>
           <p className="mt-1 text-[38px] leading-tight font-extrabold tracking-tight">
-            {hidden ? "••••••" : book === "real" ? money(value, book) : (
+            {hidden ? "••••••" : book === "real" ? moneyIn(value, cur) : (
               <>
-                {money(value, "real").replace("$", "")} <span className="text-[20px] font-bold">credits</span>
+                {moneyIn(value, "PLAIN")} <span className="text-[20px] font-bold">credits</span>
               </>
             )}
           </p>
           {today && (
             <p className={clsx("mt-1 flex items-center gap-1.5 text-[14.5px] font-bold", up ? (dark ? "text-mint" : "text-success") : dark ? "text-[#ff8a8a]" : "text-danger")}>
               <span aria-hidden="true">{up ? "▲" : "▼"}</span>
-              {hidden ? "••••" : signedMoney(today.amount, book)}
+              {hidden ? "••••" : signedMoneyIn(today.amount, cur)}
               {today.percent !== null && !hidden && ` (${signedPercent(today.percent)})`}
               <span className={clsx("font-medium", dark ? "text-white/70" : "text-ink-muted")}>Today</span>
             </p>
           )}
-          {chart && (
+          {withChart && (
             <>
-              <div className="relative">
-                <AreaChart points={chart.ranges[range]} dark={dark} />
-                <SampleTag tone={dark ? "dark" : "light"} className="absolute top-3 right-0" />
+              <div className="relative" aria-busy={perf.isFetching}>
+                {perf.data && perf.data.points.length >= 2 ? (
+                  <AreaChart points={perf.data.points} dark={dark} />
+                ) : (
+                  <div className={clsx("mt-4 grid h-[110px] place-items-center rounded-[14px] text-[12.5px] font-medium", dark ? "bg-white/5 text-white/60" : "bg-white/60 text-ink-muted")}>
+                    {perf.isPending ? "Loading chart…" : "Your value history will show here as it builds up."}
+                  </div>
+                )}
+                {perf.data?.sample && <SampleTag tone={dark ? "dark" : "light"} className="absolute top-3 right-0" />}
               </div>
               <div role="tablist" aria-label="Chart range" className="mt-3 flex justify-between">
                 {RANGES.map((r) => (
@@ -252,23 +270,31 @@ const CURRENCIES = [
 ];
 
 /**
- * Display currency picker (Figma). The backend values portfolios in USD and has
- * no conversion endpoint for display, so only USD can be picked for now.
+ * Display currency picker (Figma). The backend converts portfolio values with
+ * its display rates; if it has no rate for a currency, Home falls back to USD
+ * and the sheet says so.
  */
-export function CurrencySheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function CurrencySheet({ open, onClose, value, onApply, unavailable }: { open: boolean; onClose: () => void; value: string; onApply: (c: string) => void; unavailable?: string | null }) {
+  const [picked, setPicked] = useState(value);
   return (
     <Sheet open={open} onClose={onClose} title="Display currency">
       <p className="mt-1 text-[13.5px] font-medium text-ink-muted">Choose the currency you want to view your portfolio in.</p>
+      {unavailable && (
+        <p role="status" className="mt-2 rounded-[10px] bg-danger-50 px-3 py-2 text-[12.5px] font-semibold text-danger">
+          {unavailable} isn&apos;t available yet, so values are shown in USD.
+        </p>
+      )}
       <ul className="mt-4 space-y-2" role="radiogroup" aria-label="Display currency">
         {CURRENCIES.map((c) => {
-          const enabled = c.code === "USD";
+          const on = c.code === picked;
           return (
             <li key={c.code}>
-              <div
+              <button
+                type="button"
                 role="radio"
-                aria-checked={enabled}
-                aria-disabled={!enabled}
-                className={clsx("flex items-center gap-3 rounded-[14px] border px-3.5 py-3", enabled ? "border-mint-600 bg-mint-50" : "border-line opacity-60")}
+                aria-checked={on}
+                onClick={() => setPicked(c.code)}
+                className={clsx("flex w-full items-center gap-3 rounded-[14px] border px-3.5 py-3 text-left", on ? "border-mint-600 bg-mint-50" : "border-line")}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- local static flag */}
                 <img src={`/flags/${c.flag}.svg`} alt="" className="size-8 rounded-full object-cover" />
@@ -278,13 +304,21 @@ export function CurrencySheet({ open, onClose }: { open: boolean; onClose: () =>
                     {c.code} · {c.where}
                   </span>
                 </span>
-                {enabled ? <span className="text-[12px] font-bold text-success">Selected</span> : <span className="text-[11.5px] font-semibold text-ink-subtle">Coming soon</span>}
-              </div>
+                <span className={clsx("grid size-5 place-items-center rounded-full border-2", on ? "border-teal bg-teal" : "border-line")} aria-hidden="true">
+                  {on && <span className="size-2 rounded-full bg-white" />}
+                </span>
+              </button>
             </li>
           );
         })}
       </ul>
-      <button onClick={onClose} className="mt-5 h-[54px] w-full rounded-[16px] bg-navy text-[16px] font-bold text-white">
+      <button
+        onClick={() => {
+          onApply(picked);
+          onClose();
+        }}
+        className="mt-5 h-[54px] w-full rounded-[16px] bg-navy text-[16px] font-bold text-white"
+      >
         Apply
       </button>
     </Sheet>

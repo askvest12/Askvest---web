@@ -69,9 +69,28 @@ export type BookState =
 export type DayChange = { amount: number; percent: number | null };
 
 export type ChartRange = "1D" | "1W" | "1M" | "3M" | "1Y" | "ALL";
-export type ChartSeries = { sample: true; ranges: Record<ChartRange, number[]> };
+/** GET /{book}/portfolio/performance. `sample` only in mock mode. */
+export type Performance = { sample: boolean; empty: boolean; partial: boolean; currency: string; points: number[]; change: DayChange | null };
 
-export type Insight = { id: string; tag: string; kind: "FACT" | "INTERPRETATION"; title: string; summary: string; ago: string; symbol?: string; move?: number; image?: string | null };
+/** GET /{book}/portfolio/summary, in the display currency. */
+export type Summary = {
+  currency: string;
+  balance: number;
+  empty: boolean;
+  partial: boolean;
+  today: DayChange | null;
+  totalInvested: number;
+  currentValue: number;
+  cashValue: number;
+  unrealized: number;
+  unrealizedPercent: number | null;
+  realized: number;
+};
+
+/** GET /onboarding/checklist: create_account, verify_identity, add_money, first_investment. */
+export type Checklist = { completed: number; total: number; steps: { id: string; status: "done" | "pending" | "locked"; minutes: number | null }[] };
+
+export type Insight = { id: string; tag: string; kind: string; title: string; summary: string; publishedAt: string; source: string; link: string | null; symbol?: string; move?: number | null; image?: string | null };
 
 export type HomeData = {
   user: { fullName: string | null; email: string };
@@ -83,16 +102,19 @@ export type HomeData = {
   documents: LegalDocument[];
   watchlist: WatchItem[];
   sparklines: Record<string, number[]>;
+  currency: string;
+  summary: Summary | null;
   today: DayChange | null;
-  chart: ChartSeries;
-  insights: { sample: true; items: Insight[] };
-  /** Unread dot on the bell. Always false until the backend has notifications. */
-  hasUnread: boolean;
+  checklist: Checklist | null;
+  popular: WatchItem[];
+  recent: Activity[];
+  insights: { sample: boolean; disclaimer: string | null; items: Insight[] };
+  unread: number;
 };
 
 export type Activity = {
   id: string;
-  kind: "buy" | "sell" | "deposit";
+  kind: "buy" | "sell" | "deposit" | "withdrawal" | "gift" | "other";
   title: string;
   detail: string;
   amount: number | null;
@@ -109,12 +131,13 @@ export type PortfolioDetail = {
   allocation: AllocationSlice[];
   activity: Activity[];
   sparklines: Record<string, number[]>;
-  chart: ChartSeries;
+  summary: Summary | null;
 };
 
 export type ExploreItem = WatchItem & { watched: boolean };
 
-export type Notification = { id: string; type: "order" | "price" | "insight" | "lesson" | "deposit"; title: string; detail: string; at: string; group: "today" | "earlier"; unread: boolean; category: "alerts" | "updates" };
+/** GET /notifications. Alerts: security, funding, trading, gifts. Updates: system. */
+export type Notification = { id: string; category: string; tab: "alerts" | "updates"; book: string; type: string; title: string; body: string; at: string; unread: boolean };
 
 export type ProfileData = {
   fullName: string | null;
@@ -122,3 +145,20 @@ export type ProfileData = {
   verified: boolean;
   legal: { terms: string | null; privacy: string | null };
 };
+
+/** A tokenized holding that can be gifted (GET /api/gift). */
+export type Giftable = { instrumentId: string; symbol: string; name: string; logo: string | null; price: number | null; tokenId: string; available: number };
+export type GiftSetup = { available: boolean; reason: string | null; items: Giftable[]; cash: number };
+export type GiftReceipt = { sample: boolean; id: string; claimCode: string; status: string; sentAt: string; expiresAt: string };
+
+/** Withdrawals (GET /api/funding/withdraw). Amounts are in the withdrawal currency. */
+export type Beneficiary = { id: string; currency: string; display: string; nameVerified: boolean; state: string; activeFrom: string | null };
+export type WithdrawMethod = { currency: string; min: number; max: number; flatFee: number; feeBps: number };
+export type WithdrawSetup = { available: boolean; reason: string | null; methods: WithdrawMethod[]; beneficiaries: Beneficiary[]; balances: Record<string, number> };
+export type WithdrawPreview = { id: string; currency: string; beneficiaryId: string; receiveAmount: number; fee: number; total: number; expiresAt: string | null };
+export type Withdrawal = WithdrawPreview & { state: string; detailCode: string | null; requestedAt: string | null; submittedAt: string | null; completedAt: string | null; failedAt: string | null };
+
+/** Deposits (GET /api/funding/deposit). */
+export type CryptoWallet = { chainId: string; network: string; address: string; memo: string | null };
+export type BankInstruction = { currency: string; fields: { label: string; value: string }[] };
+export type DepositSetup = { available: boolean; reason: string | null; wallets: CryptoWallet[]; currencies: string[]; accounts: BankInstruction[] };

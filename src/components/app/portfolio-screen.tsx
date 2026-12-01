@@ -8,11 +8,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { apiGet, ApiError } from "@/lib/api/client";
 import type { Activity, AllocationSlice, Book, PortfolioDetail } from "@/lib/home-types";
-import { ArrowInIcon, PlusIcon, TrendDownIcon, TrendUpIcon } from "./nav-icons";
+import { ArrowInIcon, GiftSmallIcon, PlusIcon, TrendDownIcon, TrendUpIcon, WalletIcon } from "./nav-icons";
 import { HoldingRow } from "./home-screen";
 import { PortfolioHero, ScreenHeader, SectionHead } from "./ui";
-import { money, signedMoney } from "./format";
-import { useBook } from "./use-book";
+import { money, moneyIn, signedMoney, signedMoneyIn } from "./format";
+import { useBook, useDisplayCurrency } from "./use-book";
 
 const SLICE_COLORS: Record<AllocationSlice["key"], string> = { stock: "#03193d", etf: "#64d8cb", other: "#9fb3c8", cash: "#d9e2ec" };
 type SortKey = "value" | "gain" | "name";
@@ -21,12 +21,13 @@ type SortKey = "value" | "gain" | "name";
 export function PortfolioScreen() {
   const router = useRouter();
   const [book] = useBook();
+  const [currency] = useDisplayCurrency();
   const [hidden, setHidden] = useState(false);
   const [sort, setSort] = useState<SortKey>("value");
 
   const q = useQuery({
-    queryKey: ["portfolio", book],
-    queryFn: () => apiGet<PortfolioDetail>(`/api/portfolio${book ? `?book=${book}` : ""}`),
+    queryKey: ["portfolio", book, currency],
+    queryFn: () => apiGet<PortfolioDetail>(`/api/portfolio?${new URLSearchParams({ ...(book ? { book } : {}), currency })}`),
     retry: (count, err) => !(err instanceof ApiError && err.status === 401) && count < 1,
   });
   const signedOut = q.error instanceof ApiError && q.error.status === 401;
@@ -66,6 +67,7 @@ function Ready({ d, hidden, setHidden, sort, setSort }: { d: PortfolioDetail; hi
   if (d.state.status !== "ready") return null;
   const { totals, holdings } = d.state.portfolio;
   const mask = (s: string) => (hidden ? "••••" : s);
+  const cur = d.book === "practice" ? "CREDITS" : (d.summary?.currency ?? "USD");
   const sorted = [...holdings].sort((a, b) =>
     sort === "name" ? a.name.localeCompare(b.name) : sort === "gain" ? (b.unrealizedProfitPercent ?? -Infinity) - (a.unrealizedProfitPercent ?? -Infinity) : (b.marketValue ?? 0) - (a.marketValue ?? 0),
   );
@@ -75,13 +77,13 @@ function Ready({ d, hidden, setHidden, sort, setSort }: { d: PortfolioDetail; hi
   return (
     <>
       <div className="mt-4">
-        <PortfolioHero book={d.book} title="Total value" value={totals.totalValue} today={d.today} chart={d.chart} hidden={hidden} onToggleHidden={() => setHidden((h) => !h)} />
+        <PortfolioHero book={d.book} title="Total value" value={d.summary?.balance ?? totals.totalValue} today={d.today} currency={d.summary?.currency ?? "USD"} hidden={hidden} onToggleHidden={() => setHidden((h) => !h)} />
       </div>
 
       <div className="mt-4 grid grid-cols-3 gap-2.5">
-        <Stat label="Total invested" value={mask(money(totals.costBasis, d.book))} />
-        <Stat label="Today" value={d.today ? mask(signedMoney(d.today.amount, d.book)) : "No data"} tone={d.today ? (d.today.amount < 0 ? "down" : "up") : undefined} />
-        <Stat label="Cash" value={mask(money(totals.cash, d.book))} />
+        <Stat label="Total invested" value={mask(moneyIn(d.summary?.totalInvested ?? totals.costBasis, cur))} />
+        <Stat label="Today" value={d.today ? mask(signedMoneyIn(d.today.amount, cur)) : "No data"} tone={d.today ? (d.today.amount < 0 ? "down" : "up") : undefined} />
+        <Stat label="Cash" value={mask(moneyIn(d.summary?.cashValue ?? totals.cash, cur))} />
       </div>
 
       {d.allocation.length > 0 && <Allocation slices={d.allocation} book={d.book} hidden={hidden} />}
@@ -109,6 +111,17 @@ function Ready({ d, hidden, setHidden, sort, setSort }: { d: PortfolioDetail; hi
                 detail={`${h.quantity} ${h.quantity === 1 ? "unit" : "units"}${h.averageCostPerUnit ? ` · avg ${money(h.averageCostPerUnit, d.book)}` : ` · ${h.symbol}`}`}
               />
             ))}
+            {totals.cash > 0 && (
+              <li className="flex items-center gap-3 py-3">
+                {/* eslint-disable-next-line @next/next/no-img-element -- local static flag */}
+                <img src="/flags/us.svg" alt="" className="size-11 shrink-0 rounded-full object-cover" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[15px] font-bold text-navy">{d.book === "practice" ? "Practice credits" : "US Dollar"}</p>
+                  <p className="text-[12.5px] font-medium text-ink-muted">{d.book === "practice" ? "Available to invest" : "Currency wallet"}</p>
+                </div>
+                <p className="shrink-0 text-[14.5px] font-bold text-navy">{hidden ? "••••" : money(totals.cash, d.book)}</p>
+              </li>
+            )}
           </ul>
         )}
       </section>
@@ -186,14 +199,14 @@ export function ActivityList({ items, book, compact: small }: { items: Activity[
       {items.map((a) => (
         <li key={a.id} className="flex items-center gap-3 py-3">
           <span className="grid size-11 shrink-0 place-items-center rounded-full bg-surface text-navy" aria-hidden="true">
-            {a.kind === "deposit" ? <ArrowInIcon className="size-5" /> : a.kind === "sell" ? <TrendDownIcon className="size-5" /> : small ? <PlusIcon className="size-5" /> : <TrendUpIcon className="size-5" />}
+            {a.kind === "deposit" ? <ArrowInIcon className="size-5" /> : a.kind === "withdrawal" ? <WalletIcon className="size-5" /> : a.kind === "gift" ? <GiftSmallIcon className="size-5" /> : a.kind === "sell" ? <TrendDownIcon className="size-5" /> : small ? <PlusIcon className="size-5" /> : <TrendUpIcon className="size-5" />}
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[14px] font-bold text-navy">{a.title}</p>
             <p className="truncate text-[12.5px] font-medium text-ink-muted">{a.detail}</p>
           </div>
           <div className="shrink-0 text-right">
-            {a.amount !== null && <p className={clsx("text-[14.5px] font-bold", a.amount > 0 ? "text-success" : "text-navy")}>{signedMoney(a.amount, book)}</p>}
+            {a.amount !== null && <p className={clsx("text-[14.5px] font-bold", a.amount > 0 ? "text-success" : "text-navy")}>{book === "practice" ? signedMoney(a.amount, book) : signedMoneyIn(a.amount, "USD")}</p>}
             {!small && <StatusChip status={a.status} />}
           </div>
         </li>

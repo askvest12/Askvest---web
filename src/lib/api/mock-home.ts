@@ -1,6 +1,6 @@
 import "server-only";
-import { insights, portfolioChart } from "./sample-data";
-import type { Activity, Book, ExploreItem, HomeData, Portfolio, PortfolioDetail } from "@/lib/home-types";
+import { sampleInsights, sampleNotifications, samplePerformance } from "./sample-data";
+import type { Activity, Book, ChartRange, ExploreItem, GiftReceipt, GiftSetup, HomeData, Notification, Performance, Portfolio, PortfolioDetail, Summary } from "@/lib/home-types";
 
 // Dev mocks for the app screens, used while BACKEND_API_URL is empty. State
 // lives in memory and resets when the dev server restarts:
@@ -8,13 +8,59 @@ import type { Activity, Book, ExploreItem, HomeData, Portfolio, PortfolioDetail 
 //   2. Then the practice account must be started
 //   3. Real money stays blocked on identity verification (KYC)
 
-const state = { consented: false, practiceStarted: false, watch: new Set(["microsoft", "amazon", "alphabet"]) };
+const state = { consented: false, practiceStarted: false, watch: new Set(["microsoft", "amazon", "alphabet"]), read: new Set<string>(), readAll: false };
 
 export const mockActions = {
   consent: () => void (state.consented = true),
   startPractice: () => void (state.practiceStarted = true),
   setWatched: (id: string, watched: boolean) => void (watched ? state.watch.add(id) : state.watch.delete(id)),
+  readNotifications: (id: string | null) => void (id ? state.read.add(id) : (state.readAll = true)),
 };
+
+const RATES: Record<string, number> = { USD: 1, EUR: 0.92, NGN: 1540, GBP: 0.79, GHS: 15.2 };
+
+function mockSummary(p: Portfolio, currency: string): Summary {
+  const r = RATES[currency] ?? 1;
+  const t = p.totals;
+  return {
+    currency,
+    balance: t.totalValue * r,
+    empty: false,
+    partial: false,
+    today: { amount: 14.6 * r, percent: 0.34 },
+    totalInvested: t.costBasis * r,
+    currentValue: t.holdingsValue * r,
+    cashValue: t.cash * r,
+    unrealized: t.unrealized * r,
+    unrealizedPercent: t.costBasis ? (t.unrealized / t.costBasis) * 100 : null,
+    realized: t.realized * r,
+  };
+}
+
+export function mockPerformance(range: ChartRange): Performance {
+  return samplePerformance(range);
+}
+
+export function mockNotifications(): Notification[] {
+  return sampleNotifications().map((n) => ({ ...n, unread: n.unread && !state.readAll && !state.read.has(n.id) }));
+}
+
+export function mockGiftSetup(): GiftSetup {
+  return {
+    available: true,
+    reason: null,
+    cash: 1550.78,
+    items: [
+      { instrumentId: "apple", symbol: "AAPL", name: "Apple Inc.", logo: null, price: 227.52, tokenId: "6f1c2a8e-1111-4c2d-9a00-000000000001", available: 6 },
+      { instrumentId: "nvidia", symbol: "NVDA", name: "NVIDIA", logo: null, price: 138.75, tokenId: "6f1c2a8e-1111-4c2d-9a00-000000000002", available: 10 },
+    ],
+  };
+}
+
+export function mockGiftCreate(): GiftReceipt {
+  const now = new Date();
+  return { sample: true, id: crypto.randomUUID(), claimCode: "K7Q2-9XMT", status: "pending", sentAt: now.toISOString(), expiresAt: new Date(now.getTime() + 7 * 864e5).toISOString() };
+}
 
 const CATALOG = [
   { instrumentId: "apple", symbol: "AAPL", name: "Apple Inc.", kind: "stock", price: 227.52, changePercent: 0.84 },
@@ -59,9 +105,10 @@ function bookState(book: Book) {
   return { state: { status: "ready" as const, portfolio: practicePortfolio() }, documents: [] };
 }
 
-export function mockHome(requested: Book | null): HomeData {
+export function mockHome(requested: Book | null, currency: string): HomeData {
   const book: Book = requested ?? "practice";
   const { state: s, documents } = bookState(book);
+  const summary = s.status === "ready" ? mockSummary(s.portfolio, currency) : null;
   return {
     user: { fullName: "Amara Okafor", email: "amara@email.com" },
     practiceAllowed: state.consented,
@@ -71,17 +118,26 @@ export function mockHome(requested: Book | null): HomeData {
     documents,
     watchlist: CATALOG.filter((c) => state.watch.has(c.instrumentId)).map((c) => ({ ...c, currency: "USD", label: "delayed", logo: null })),
     sparklines,
-    today: s.status === "ready" ? { amount: 14.6, percent: 0.34 } : null,
-    chart: portfolioChart(),
-    insights: insights(),
-    hasUnread: true,
+    currency: summary ? currency : "USD",
+    summary,
+    today: summary?.today ?? null,
+    // Real money is blocked on identity in mock mode, so Real shows "Finish setting up".
+    checklist:
+      book === "real"
+        ? { completed: 1, total: 4, steps: [{ id: "create_account", status: "done", minutes: null }, { id: "verify_identity", status: "pending", minutes: 2 }, { id: "add_money", status: "locked", minutes: null }, { id: "first_investment", status: "pending", minutes: null }] }
+        : null,
+    popular: book === "real" ? CATALOG.slice(0, 3).map((c) => ({ ...c, currency: "USD", label: "delayed", logo: null })) : [],
+    recent: [],
+    insights: sampleInsights(),
+    unread: mockNotifications().filter((n) => n.unread).length,
   };
 }
 
 const ACTIVITY: Activity[] = [
-  { id: "a1", kind: "buy", title: "Bought Apple Inc.", detail: "2 units · Nov 14, 2026", amount: -455.04, status: "completed", at: "2026-11-14T10:00:00Z" },
-  { id: "a2", kind: "buy", title: "Buy NVIDIA", detail: "3 units · Today", amount: -416.25, status: "pending", at: new Date().toISOString() },
-  { id: "a3", kind: "sell", title: "Sold US 500 Index ETF", detail: "1 unit · Nov 9, 2026", amount: 511.26, status: "completed", at: "2026-11-09T10:00:00Z" },
+  { id: "a1", kind: "buy", title: "Bought Apple Inc.", detail: "AAPL · Nov 14, 2026", amount: -455.04, status: "completed", at: "2026-11-14T10:00:00Z" },
+  { id: "a2", kind: "buy", title: "Buy NVIDIA", detail: "NVDA · Today", amount: -416.25, status: "pending", at: new Date().toISOString() },
+  { id: "a3", kind: "deposit", title: "Practice credit", detail: "Nov 12, 2026", amount: 10000, status: "completed", at: "2026-11-12T10:00:00Z" },
+  { id: "a4", kind: "sell", title: "Sold US 500 Index ETF", detail: "US500 · Nov 9, 2026", amount: 511.26, status: "completed", at: "2026-11-09T10:00:00Z" },
 ];
 
 export function mockActivity(book: Book) {
@@ -89,7 +145,7 @@ export function mockActivity(book: Book) {
   return { book, blocked: book === "real", items: ready ? ACTIVITY : [] };
 }
 
-export function mockPortfolio(requested: Book | null): PortfolioDetail {
+export function mockPortfolio(requested: Book | null, currency: string): PortfolioDetail {
   const book: Book = requested ?? "practice";
   const { state: s } = bookState(book);
   const ready = s.status === "ready";
@@ -104,14 +160,16 @@ export function mockPortfolio(requested: Book | null): PortfolioDetail {
           { key: "cash", label: "Cash", value: 5900 },
         ]
       : [],
-    activity: ready ? ACTIVITY : [],
+    activity: ready ? ACTIVITY.slice(0, 3) : [],
     sparklines,
-    chart: portfolioChart(),
+    summary: s.status === "ready" ? mockSummary(s.portfolio, currency) : null,
   };
 }
 
+const UNSUPPORTED = ["crypto", "pre-ipo", "t-bills", "bonds", "mutual-funds", "real-estate"];
+
 export function mockExplore(q: string, filter: string) {
-  if (filter === "crypto" || filter === "pre-ipo") return { unsupported: true, items: [] as ExploreItem[] };
+  if (UNSUPPORTED.includes(filter)) return { unsupported: true, items: [] as ExploreItem[] };
   const needle = q.toLowerCase();
   const items: ExploreItem[] = CATALOG.filter((c) => (filter === "etf" || filter === "stock" ? c.kind === filter : true))
     .filter((c) => !needle || c.name.toLowerCase().includes(needle) || c.symbol.toLowerCase().includes(needle))

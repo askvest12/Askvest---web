@@ -78,3 +78,4 @@ export const BulbIcon = (p: P) => <I {...p} d="M9.5 17.5h5M10 20.5h4M8 13.5a5.5 
 export const CheckSmallIcon = (p: P) => <I {...p} d="m5.5 12.5 4 4 9-9" />;
 export const ClockSmallIcon = (p: P) => <I {...p} d="M12 7.5V12l3 2"><circle cx="12" cy="12" r="8.5" /></I>;
 export const RefreshIcon = (p: P) => <I {...p} d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4" />;
+export const RocketIcon = (p: P) => <I {...p} d="M14 4.5c3 0 5.5 2.5 5.5 5.5L13 16.5 7.5 11zM7.5 11 5 11l-1.5 2.5 3 .5M13 16.5v2.5L10.5 20.5 10 17.5M6.5 17.5 4.5 19.5M15.5 8.5h.01" />;
