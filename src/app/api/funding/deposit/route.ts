@@ -4,15 +4,19 @@ import { authedFetch } from "@/lib/api/auth-call";
 import { getAccessToken } from "@/lib/api/session";
 import { guardJson, idempotencyKeyFrom } from "@/lib/api/route-guard";
 import { fail, unauthenticated } from "@/lib/api/book";
-import { toInstruction, toWallet } from "@/lib/api/funding";
+import { toInstruction } from "@/lib/api/funding";
+import { toAsset, type RawAssets } from "@/lib/api/crypto";
 import { fundingFail } from "@/lib/api/funding-route";
 import { mockDepositSetup, mockDepositAccount } from "@/lib/api/mock-funding";
 import type { DepositSetup } from "@/lib/home-types";
 
 /**
- * Deposit setup: crypto deposit addresses per chain (/real/wallets),
- * currencies that can be funded (/real/funding/methods) and existing bank
- * instructions (/real/funding/accounts).
+ * Deposit setup:
+ *   GET /deposits/methods          -> is crypto available, and why not
+ *   GET /deposits/crypto/assets    -> tokens and networks we accept (converted to USD on arrival)
+ *   GET /real/funding/methods      -> currencies that can be funded by bank transfer
+ *   GET /real/funding/accounts     -> existing bank instructions
+ * The per-token deposit address is fetched when the user picks one (./crypto).
  */
 export async function GET(request: Request) {
   if (useMocks) {
@@ -21,19 +25,23 @@ export async function GET(request: Request) {
   }
   const me = await authedFetch<unknown>(request, "/account/me", { method: "GET" });
   if (!me.ok) return fail(me.error, me.status);
-  const [wallets, methods, accounts] = await Promise.all([
-    authedFetch<Parameters<typeof toWallet>[0][]>(request, "/real/wallets", { method: "GET" }),
+  const [depositMethods, assets, methods, accounts] = await Promise.all([
+    authedFetch<{ methods: { type: string; status: string; reason: string | null }[] }>(request, "/deposits/methods", { method: "GET" }),
+    authedFetch<RawAssets>(request, "/deposits/crypto/assets", { method: "GET" }),
     authedFetch<{ currency: string }[]>(request, "/real/funding/methods", { method: "GET" }),
     authedFetch<Parameters<typeof toInstruction>[0][]>(request, "/real/funding/accounts", { method: "GET" }),
   ]);
-  if (!wallets.ok && !methods.ok) {
-    const data: DepositSetup = { available: false, reason: methods.error.code, wallets: [], currencies: [], accounts: [] };
+  const crypto = depositMethods.ok ? depositMethods.data.methods.find((m) => m.type === "crypto") : undefined;
+  const cryptoReason = !crypto ? "unavailable" : crypto.status === "available" ? null : (crypto.reason ?? "unavailable");
+  if (!methods.ok && cryptoReason) {
+    const data: DepositSetup = { available: false, reason: methods.error.code, crypto: cryptoReason, assets: [], currencies: [], accounts: [] };
     return Response.json({ data });
   }
   const data: DepositSetup = {
     available: true,
     reason: null,
-    wallets: wallets.ok ? wallets.data.map(toWallet) : [],
+    crypto: cryptoReason,
+    assets: !cryptoReason && assets.ok ? assets.data.assets.map(toAsset).filter((a) => a.networks.some((n) => n.enabled)) : [],
     currencies: methods.ok ? methods.data.map((m) => m.currency) : [],
     accounts: accounts.ok ? accounts.data.map(toInstruction) : [],
   };

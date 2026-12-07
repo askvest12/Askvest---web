@@ -13,6 +13,9 @@ export async function authedFetch<T>(request: Request, path: string, init: Omit<
   if (token) {
     const first = await backendFetch<T>(path, { ...init, accessToken: token, clientIp });
     if (first.ok || first.status !== 401) return first;
+    // A wrong password on a password-confirmed action (PIN reset) is also a 401,
+    // but the session is fine: don't refresh or retry it.
+    if (first.error.code === "auth.invalid_credentials") return first;
   }
 
   token = await refresh(clientIp);

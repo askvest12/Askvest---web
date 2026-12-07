@@ -1,5 +1,6 @@
 import "server-only";
 import { errorResponse } from "./route-guard";
+import { MOCK_ASSETS } from "./mock-crypto";
 import type { BankInstruction, DepositSetup, WithdrawPreview, WithdrawSetup, Withdrawal } from "@/lib/home-types";
 
 // Funding mocks (BACKEND_API_URL empty). Test values:
@@ -56,16 +57,7 @@ export function mockWithdrawal(id: string): Withdrawal | null {
 }
 
 export function mockDepositSetup(): DepositSetup {
-  return {
-    available: true,
-    reason: null,
-    wallets: [
-      { chainId: "eip155:11155111", network: "Ethereum Sepolia (test)", address: "0x9f3C2a7B61d04e8F1c5A2b7D6e9F0a1B2c3D4e5F", memo: null },
-      { chainId: "eip155:17000", network: "Ethereum Holesky (test)", address: "0x4A1b2C3d4E5f60718293A4b5C6d7E8f901a2B3c4", memo: null },
-    ],
-    currencies: ["NGN", "USD"],
-    accounts: [],
-  };
+  return { available: true, reason: null, crypto: null, assets: MOCK_ASSETS, currencies: ["NGN", "USD"], accounts: [] };
 }
 
 export function mockDepositAccount(currency: string): BankInstruction {
