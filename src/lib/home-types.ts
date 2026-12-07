@@ -159,6 +159,45 @@ export type WithdrawPreview = { id: string; currency: string; beneficiaryId: str
 export type Withdrawal = WithdrawPreview & { state: string; detailCode: string | null; requestedAt: string | null; submittedAt: string | null; completedAt: string | null; failedAt: string | null };
 
 /** Deposits (GET /api/funding/deposit). */
-export type CryptoWallet = { chainId: string; network: string; address: string; memo: string | null };
+export type CryptoNetwork = { chainId: string; name: string; minDeposit: number; confirmations: number; eta: string; warnings: string[]; enabled: boolean };
+export type CryptoAsset = { symbol: string; name: string; icon: string | null; priceUsd: number | null; stablecoin: boolean; networks: CryptoNetwork[] };
+export type CryptoDepositAddress = {
+  asset: string;
+  assetName: string;
+  network: string;
+  networkName: string;
+  address: string;
+  memo: string | null;
+  minDeposit: number;
+  confirmations: number;
+  eta: string;
+  /** Payment URI for the QR code when the network has one, else the plain address. */
+  qrValue: string;
+  warnings: string[];
+};
 export type BankInstruction = { currency: string; fields: { label: string; value: string }[] };
-export type DepositSetup = { available: boolean; reason: string | null; wallets: CryptoWallet[]; currencies: string[]; accounts: BankInstruction[] };
+/** crypto: why crypto deposits are off ("verification_required", "no_networks"), or null when available. */
+export type DepositSetup = { available: boolean; reason: string | null; crypto: string | null; assets: CryptoAsset[]; currencies: string[]; accounts: BankInstruction[] };
+
+// Crypto withdrawals move tokenized holdings to an external wallet on the token's chain.
+export type WithdrawableToken = { tokenId: string; instrumentId: string; symbol: string; name: string; logo: string | null; chainId: string; network: string; price: number | null; available: number; decimals: number };
+export type WithdrawAddress = { id: string; chainId: string; address: string; label: string | null; state: string; activeFrom: string | null };
+export type CryptoWithdrawSetup = { available: boolean; reason: string | null; tokens: WithdrawableToken[]; addresses: WithdrawAddress[] };
+export type CryptoWithdrawal = {
+  id: string;
+  tokenId: string;
+  addressId: string;
+  chainId: string;
+  address: string;
+  gross: number;
+  fee: number;
+  net: number;
+  state: string;
+  expiresAt: string | null;
+  txHash: string | null;
+  detailCode: string | null;
+  createdAt: string | null;
+  submittedAt: string | null;
+  completedAt: string | null;
+  failedAt: string | null;
+};

@@ -272,9 +272,15 @@ function PinSheet({ preview, onClose, onPlaced }: { preview: WithdrawPreview; on
       <p className="mt-3 min-h-5 text-center text-[13px] font-semibold" role="alert">
         {confirm.isPending ? <span className="text-ink-muted">Confirming…</span> : confirm.isError ? <span className="text-danger">{confirm.error.message}</span> : null}
       </p>
-      <Link href="/profile/security" className="mx-auto mt-1 block w-fit text-[13.5px] font-bold text-success">
-        Forgot PIN?
-      </Link>
+      {confirm.error instanceof ApiError && confirm.error.code === "pin_not_set" ? (
+        <Link href="/profile/set-pin?next=/funding/withdraw" className="mx-auto mt-1 block w-fit text-[13.5px] font-bold text-success">
+          Create your PIN
+        </Link>
+      ) : (
+        <Link href="/profile/reset-pin?next=/funding/withdraw" className="mx-auto mt-1 block w-fit text-[13.5px] font-bold text-success">
+          Forgot PIN?
+        </Link>
+      )}
       <div className="mt-4 grid grid-cols-3 gap-3">
         {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
           <button key={d} onClick={() => press(d)} className="h-14 rounded-[14px] border border-line text-[22px] font-bold text-navy">

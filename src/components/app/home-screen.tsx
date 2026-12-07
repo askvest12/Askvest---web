@@ -11,9 +11,9 @@ import { LogoMark } from "@/components/ui/logo";
 import { apiGet, apiPost, ApiError } from "@/lib/api/client";
 import { randomId } from "@/lib/random-id";
 import type { Book, BookState, HomeData, Holding, Portfolio, Summary as SummaryData, WatchItem } from "@/lib/home-types";
-import { ArrowInIcon, BellIcon, BookmarkIcon, CapIcon, ChartBarsIcon, CheckSmallIcon, ChevronRightIcon, DocIcon, GiftSmallIcon, HeadsetIcon, NewsIcon, PlusIcon, RefreshIcon, RocketIcon, WalletIcon } from "./nav-icons";
+import { ArrowInIcon, BellIcon, BookmarkIcon, CapIcon, ChartBarsIcon, CheckSmallIcon, ChevronRightIcon, DocIcon, DollarIcon, GiftSmallIcon, HeadsetIcon, NewsIcon, PlusIcon, RefreshIcon, RocketIcon, WalletIcon } from "./nav-icons";
 import { Sparkline } from "./sparkline";
-import { AssetLogo, CurrencySheet, PortfolioHero, SampleTag, SectionHead } from "./ui";
+import { AssetLogo, CurrencySheet, PortfolioHero, SampleTag, SectionHead, Sheet } from "./ui";
 import { ago, DOC_LABELS, greeting, initials, money, moneyIn, price, signedMoneyIn, signedPercent } from "./format";
 import { useBook, useDisplayCurrency } from "./use-book";
 
@@ -702,8 +702,12 @@ const QUICK = [
   { href: "/funding/credit", label: "Credit", Icon: ChartBarsIcon },
 ];
 
-/** Real money only, as in Figma. */
+/** Real money only, as in Figma. Withdraw opens the Figma "Withdraw" sheet (crypto or bank). */
 function QuickActions() {
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
+  const router = useRouter();
+  const [choice, setChoice] = useState<"/funding/withdraw/crypto" | "/funding/withdraw">("/funding/withdraw/crypto");
+  const item = "flex w-full flex-col items-center gap-1.5 text-[13px] font-semibold text-navy";
   return (
     <section aria-labelledby="quick-h" className="mt-6">
       <div id="quick-h">
@@ -712,15 +716,52 @@ function QuickActions() {
       <ul className="mt-3 grid grid-cols-4 rounded-[var(--radius-card)] border border-line bg-white py-3">
         {QUICK.map(({ href, label, Icon }) => (
           <li key={label}>
-            <Link href={href} className="flex flex-col items-center gap-1.5 text-[13px] font-semibold text-navy">
-              <span className="grid size-11 place-items-center rounded-full bg-surface" aria-hidden="true">
-                <Icon className="size-5" />
-              </span>
-              {label}
-            </Link>
+            {href === "/funding/withdraw" ? (
+              <button onClick={() => setWithdrawOpen(true)} className={item} aria-haspopup="dialog">
+                <span className="grid size-11 place-items-center rounded-full bg-surface" aria-hidden="true">
+                  <Icon className="size-5" />
+                </span>
+                {label}
+              </button>
+            ) : (
+              <Link href={href} className={item}>
+                <span className="grid size-11 place-items-center rounded-full bg-surface" aria-hidden="true">
+                  <Icon className="size-5" />
+                </span>
+                {label}
+              </Link>
+            )}
           </li>
         ))}
       </ul>
+      <Sheet open={withdrawOpen} onClose={() => setWithdrawOpen(false)} title="Withdraw">
+        <ul className="mt-4 space-y-2.5" role="radiogroup" aria-label="Withdraw method">
+          {(
+            [
+              { href: "/funding/withdraw/crypto", label: "Withdraw Crypto", Icon: WalletIcon },
+              { href: "/funding/withdraw", label: "Via Bank Transfer", Icon: DollarIcon },
+            ] as const
+          ).map((o) => (
+            <li key={o.href}>
+              <button
+                role="radio"
+                aria-checked={choice === o.href}
+                onClick={() => setChoice(o.href)}
+                className={clsx("flex w-full items-center gap-3 rounded-[16px] border p-3.5 text-left", choice === o.href ? "border-mint-600 bg-mint-50" : "border-line bg-white")}
+              >
+                <span className="grid size-10 place-items-center rounded-full bg-surface text-navy" aria-hidden="true">
+                  <o.Icon className="size-5" />
+                </span>
+                <span className="flex-1 text-[15px] font-bold text-navy">{o.label}</span>
+                <ChevronRightIcon className="size-5 text-ink-subtle" />
+              </button>
+            </li>
+          ))}
+        </ul>
+        <button onClick={() => router.push(choice)} className="mt-5 h-[56px] w-full rounded-[16px] bg-navy text-[16px] font-bold text-white">
+          Continue
+        </button>
+      </Sheet>
     </section>
   );
 }
