@@ -4,7 +4,7 @@ import { authedFetch } from "@/lib/api/auth-call";
 import { getAccessToken } from "@/lib/api/session";
 import { errorResponse, guardJson, idempotencyKeyFrom } from "@/lib/api/route-guard";
 import { fail, unauthenticated } from "@/lib/api/book";
-import { getPrices, num, safeHttps } from "@/lib/api/market";
+import { decimalString, getPrices, num, safeHttps } from "@/lib/api/market";
 import { mockGiftCreate, mockGiftSetup } from "@/lib/api/mock-home";
 import type { Giftable } from "@/lib/home-types";
 
@@ -84,7 +84,7 @@ export async function POST(request: Request) {
       kind: d.kind === "stock" ? "token" : "cash",
       tokenId: d.kind === "stock" ? d.tokenId : null,
       assetCode: d.kind === "currency" ? "USD" : null,
-      amount: d.amount,
+      amount: decimalString(d.amount),
       recipientEmail: d.recipient,
       message: d.note || null,
     },

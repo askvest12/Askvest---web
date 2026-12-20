@@ -101,3 +101,11 @@ export function enrichWatch(items: WatchItem[], prices: Map<string, Price>, cata
     logo: safeHttps(catalog.get(w.instrumentId)?.logoLink),
   }));
 }
+
+/**
+ * Money and quantities go to the backend as plain decimal strings ("12.5", never
+ * 12.5 or "1.2e-7"): its JSON reader rejects decimals sent as numbers.
+ */
+export function decimalString(value: number, maxDecimals = 8): string {
+  return value.toLocaleString("en-US", { useGrouping: false, maximumFractionDigits: maxDecimals });
+}

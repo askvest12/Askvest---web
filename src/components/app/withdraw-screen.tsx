@@ -125,12 +125,12 @@ function Form({ setup, onPlaced }: { setup: WithdrawSetup; onPlaced: (w: Withdra
         </span>
       </label>
 
-      <ul className="mt-4 space-y-2.5" role="radiogroup" aria-label="Bank account">
+      <div className="mt-4 space-y-2.5" role="radiogroup" aria-label="Bank account">
         {accounts.map((b) => {
           const on = b.id === beneficiaryId;
           const usable = b.state === "active";
           return (
-            <li key={b.id}>
+            <div key={b.id}>
               <button
                 role="radio"
                 aria-checked={on}
@@ -149,10 +149,10 @@ function Form({ setup, onPlaced }: { setup: WithdrawSetup; onPlaced: (w: Withdra
                   {on && <CheckIcon className="size-3.5" />}
                 </span>
               </button>
-            </li>
+            </div>
           );
         })}
-        <li>
+        <div>
           <Link href="/funding/bank-accounts" className="flex items-center gap-3 rounded-[16px] border border-dashed border-line p-3.5">
             <span className="grid size-10 place-items-center rounded-full bg-surface text-navy" aria-hidden="true">
               <PlusIcon className="size-5" />
@@ -160,8 +160,8 @@ function Form({ setup, onPlaced }: { setup: WithdrawSetup; onPlaced: (w: Withdra
             <span className="flex-1 text-[14.5px] font-bold text-navy">Add new bank account</span>
             <ChevronRightIcon className="size-5 text-ink-subtle" />
           </Link>
-        </li>
-      </ul>
+        </div>
+      </div>
       <p className="mt-3 flex items-center justify-center gap-1.5 text-[12px] font-medium text-ink-muted">
         <InfoIcon className="size-3.5" /> Withdrawals go to a bank account in your name.
       </p>

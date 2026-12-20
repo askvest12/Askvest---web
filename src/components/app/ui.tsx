@@ -284,11 +284,11 @@ export function CurrencySheet({ open, onClose, value, onApply, unavailable }: { 
           {unavailable} isn&apos;t available yet, so values are shown in USD.
         </p>
       )}
-      <ul className="mt-4 space-y-2" role="radiogroup" aria-label="Display currency">
+      <div className="mt-4 space-y-2" role="radiogroup" aria-label="Display currency">
         {CURRENCIES.map((c) => {
           const on = c.code === picked;
           return (
-            <li key={c.code}>
+            <div key={c.code}>
               <button
                 type="button"
                 role="radio"
@@ -308,10 +308,10 @@ export function CurrencySheet({ open, onClose, value, onApply, unavailable }: { 
                   {on && <span className="size-2 rounded-full bg-white" />}
                 </span>
               </button>
-            </li>
+            </div>
           );
         })}
-      </ul>
+      </div>
       <button
         onClick={() => {
           onApply(picked);

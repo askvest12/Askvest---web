@@ -102,9 +102,9 @@ function TokenList({ tokens, onPick }: { tokens: WithdrawableToken[]; onPick: (t
         <span className="sr-only">Search for tokens</span>
         <input value={q} onChange={(e) => setQ(e.target.value.slice(0, 30))} placeholder="Search for tokens" className="w-full bg-transparent text-[14.5px] font-medium text-navy outline-none placeholder:text-ink-subtle" />
       </label>
-      <ul className="mt-3 divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-white" role="radiogroup" aria-label="Token">
+      <div className="mt-3 divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-white" role="radiogroup" aria-label="Token">
         {list.map((t) => (
-          <li key={t.tokenId}>
+          <div key={t.tokenId}>
             <button role="radio" aria-checked={chosen === t.tokenId} onClick={() => setChosen(t.tokenId)} className={clsx("flex w-full items-center gap-3 px-4 py-3 text-left", chosen === t.tokenId && "bg-mint-50")}>
               <AssetLogo logo={t.logo} symbol={t.symbol} className="size-10" />
               <span className="min-w-0 flex-1">
@@ -118,10 +118,10 @@ function TokenList({ tokens, onPick }: { tokens: WithdrawableToken[]; onPick: (t
                 </span>
               </span>
             </button>
-          </li>
+          </div>
         ))}
-        {list.length === 0 && <li className="px-4 py-6 text-center text-[14px] font-medium text-ink-muted">No tokens match that search.</li>}
-      </ul>
+        {list.length === 0 && <div className="px-4 py-6 text-center text-[14px] font-medium text-ink-muted">No tokens match that search.</div>}
+      </div>
       <button onClick={() => pick && onPick(pick)} disabled={!pick} className="mt-auto h-[56px] w-full rounded-[16px] bg-navy text-[16px] font-bold text-white disabled:bg-line disabled:text-ink-subtle">
         Continue
       </button>

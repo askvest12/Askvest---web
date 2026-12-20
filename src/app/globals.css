@@ -16,13 +16,13 @@
   --color-mint-50: #e8f7fa;
   --color-ink: #102a43;
   --color-ink-muted: #56708a; /* Figma #627D98, darkened for WCAG AA contrast */
-  --color-ink-subtle: #64788d; /* Figma #829AB1, darkened for WCAG AA contrast */
+  --color-ink-subtle: #5a6e83; /* Figma #829AB1, darkened for WCAG AA contrast */
   --color-line: #d9e2ec;
   --color-surface: #f0f4f8;
   --color-surface-mint: #eaf3f5;
   --color-danger: #c53030;
   --color-danger-50: #fdecec;
-  --color-success: #17805f;
+  --color-success: #147a5a;
   --color-teal: #0b7a70; /* Figma #0E8F84 section titles, darkened for WCAG AA */
 
   --radius-field: 14px;
