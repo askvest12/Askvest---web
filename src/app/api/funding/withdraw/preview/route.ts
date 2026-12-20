@@ -6,6 +6,7 @@ import { guardJson, idempotencyKeyFrom } from "@/lib/api/route-guard";
 import { unauthenticated } from "@/lib/api/book";
 import { toPreview, type RawWithdrawal } from "@/lib/api/funding";
 import { fundingFail } from "@/lib/api/funding-route";
+import { decimalString } from "@/lib/api/market";
 import { mockWithdrawPreview } from "@/lib/api/mock-funding";
 
 const schema = z.object({
@@ -25,7 +26,7 @@ export async function POST(request: Request) {
   const r = await authedFetch<RawWithdrawal>(request, "/real/funding/withdrawals/previews", {
     method: "POST",
     idempotencyKey: idempotencyKeyFrom(request),
-    body: { currency: input.data.currency, receiveAmount: String(input.data.amount), beneficiaryId: input.data.beneficiaryId },
+    body: { currency: input.data.currency, receiveAmount: decimalString(input.data.amount, 2), beneficiaryId: input.data.beneficiaryId },
   });
   if (!r.ok) return fundingFail(r.error, r.status);
   return Response.json({ data: toPreview(r.data) });

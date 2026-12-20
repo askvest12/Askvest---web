@@ -212,7 +212,7 @@ export function ResetPinFlow({ mode = "reset" }: { mode?: "reset" | "set" }) {
           <span className="mt-4 grid size-12 place-items-center rounded-[14px] bg-surface text-navy" aria-hidden="true">
             <MailIcon className="size-6" />
           </span>
-          <h2 className="mt-4 text-[26px] font-extrabold text-navy">Enter verification code</h2>
+          <h1 className="mt-4 text-[26px] font-extrabold text-navy">Enter verification code</h1>
           <p className="mt-1 text-[14px] font-medium text-ink-muted">
             We&apos;ve sent a 6-digit code to <strong className="font-bold text-navy">{where.data?.email ?? "your email"}</strong>. Enter it below to continue.
           </p>
@@ -268,7 +268,7 @@ export function ResetPinFlow({ mode = "reset" }: { mode?: "reset" | "set" }) {
           <span className="mt-4 grid size-12 place-items-center rounded-[14px] bg-surface text-navy" aria-hidden="true">
             <LockIcon className="size-6" />
           </span>
-          <h2 className="mt-4 text-[26px] font-extrabold text-navy">{step === "pin" ? (setting ? "Create your PIN" : "Create a new PIN") : setting ? "Confirm your PIN" : "Confirm your new PIN"}</h2>
+          <h1 className="mt-4 text-[26px] font-extrabold text-navy">{step === "pin" ? (setting ? "Create your PIN" : "Create a new PIN") : setting ? "Confirm your PIN" : "Confirm your new PIN"}</h1>
           <p className="mt-1 text-[14px] font-medium text-ink-muted">{step === "pin" ? "Choose 6 digits you'll remember. Avoid easy ones like 123456." : "Enter the same PIN again."}</p>
           <div className="mt-8 flex justify-center gap-3" role="status" aria-label={`${(step === "pin" ? pin : confirmPin).length} of ${PIN_LENGTH} digits entered`}>
             {Array.from({ length: PIN_LENGTH }, (_, i) => (
@@ -304,7 +304,7 @@ function PasswordStep({ setting, pending, error, onSubmit }: { setting: boolean;
       <span className="mt-4 grid size-12 place-items-center rounded-[14px] bg-surface text-navy" aria-hidden="true">
         <LockIcon className="size-6" />
       </span>
-      <h2 className="mt-4 text-[26px] font-extrabold text-navy">Confirm it&apos;s you</h2>
+      <h1 className="mt-4 text-[26px] font-extrabold text-navy">Confirm it&apos;s you</h1>
       <p className="mt-1 text-[14px] font-medium text-ink-muted">Enter your account password to {setting ? "set your PIN." : "finish resetting your PIN."}</p>
       <TextField
         className="mt-6"

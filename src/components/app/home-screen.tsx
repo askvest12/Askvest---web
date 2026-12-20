@@ -735,14 +735,14 @@ function QuickActions() {
         ))}
       </ul>
       <Sheet open={withdrawOpen} onClose={() => setWithdrawOpen(false)} title="Withdraw">
-        <ul className="mt-4 space-y-2.5" role="radiogroup" aria-label="Withdraw method">
+        <div className="mt-4 space-y-2.5" role="radiogroup" aria-label="Withdraw method">
           {(
             [
               { href: "/funding/withdraw/crypto", label: "Withdraw Crypto", Icon: WalletIcon },
               { href: "/funding/withdraw", label: "Via Bank Transfer", Icon: DollarIcon },
             ] as const
           ).map((o) => (
-            <li key={o.href}>
+            <div key={o.href}>
               <button
                 role="radio"
                 aria-checked={choice === o.href}
@@ -755,9 +755,9 @@ function QuickActions() {
                 <span className="flex-1 text-[15px] font-bold text-navy">{o.label}</span>
                 <ChevronRightIcon className="size-5 text-ink-subtle" />
               </button>
-            </li>
+            </div>
           ))}
-        </ul>
+        </div>
         <button onClick={() => router.push(choice)} className="mt-5 h-[56px] w-full rounded-[16px] bg-navy text-[16px] font-bold text-white">
           Continue
         </button>
