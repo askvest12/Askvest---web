@@ -260,17 +260,17 @@ function Country({ value, onChange, onContinue, saving, error }: StepProps<strin
 
   return (
     <>
-      <Title sub="This helps us show investment values in a way that makes sense to you.">Select your country</Title>
+      <Title sub="Not for citizens of the US or of sanctioned countries.">Select your country</Title>
       <label className="mt-5 flex h-12 items-center gap-2.5 rounded-[var(--radius-field)] border border-transparent bg-surface px-4 focus-within:border-mint-600 focus-within:bg-white focus-within:ring-4 focus-within:ring-mint/20">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="text-ink-subtle" aria-hidden="true">
           <circle cx="11" cy="11" r="7" />
           <path d="m20 20-3.5-3.5" />
         </svg>
-        <span className="sr-only">Search currency or country</span>
+        <span className="sr-only">Search country</span>
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search currency or country"
+          placeholder="Search country"
           className="h-full min-w-0 flex-1 bg-transparent text-[14px] font-medium text-ink outline-none placeholder:font-normal placeholder:text-ink-subtle"
           maxLength={60}
           autoComplete="off"
@@ -293,7 +293,7 @@ function Country({ value, onChange, onContinue, saving, error }: StepProps<strin
           </span>
           <p className="mt-4 text-[15px] font-bold text-navy">No country found</p>
           <p className="mt-1 max-w-[260px] text-[12.5px] font-medium text-ink-muted">
-            Try another name, code or country. More will appear as they&apos;re supported.
+            Try another name, code or country. More countries will appear as they&apos;re supported.
           </p>
           <button type="button" onClick={() => setQ("")} className="mt-4 rounded-[10px] border border-line px-4 py-2 text-[13px] font-bold text-navy hover:bg-surface">
             Clear search
@@ -301,7 +301,7 @@ function Country({ value, onChange, onContinue, saving, error }: StepProps<strin
         </div>
       ) : (
         <>
-          <p className="mt-5 text-[10.5px] font-bold tracking-[0.08em] text-ink-subtle">SUPPORTED</p>
+          <p className="mt-5 text-[10.5px] font-bold tracking-[0.08em] text-ink-subtle">SUPPORTED CURRENCIES</p>
           <div role="radiogroup" aria-label="Country" className="mt-2 flex flex-col gap-2.5">
             {results.map((o) => {
               const on = value === o.id;
@@ -328,7 +328,6 @@ function Country({ value, onChange, onContinue, saving, error }: StepProps<strin
               );
             })}
           </div>
-          <p className="mt-3 text-[10.5px] font-bold tracking-[0.08em] text-ink-subtle">NOT AVAILABLE IN THE US</p>
         </>
       )}
       <Footer onContinue={onContinue} disabled={!value} saving={saving} error={error} />
