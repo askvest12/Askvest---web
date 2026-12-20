@@ -60,9 +60,9 @@ export const countryOptions: {
   flag: string;
   keywords: string;
 }[] = [
-  { id: "ng", name: "Nigerian Naira", detail: "NGN · Nigeria", country: "NG", currency: "NGN", flag: "/flags/ng.svg", keywords: "nigeria naira ngn" },
-  { id: "gb", name: "British Pound", detail: "GBP · United Kingdom", country: "GB", currency: "GBP", flag: "/flags/gb.svg", keywords: "united kingdom uk britain england pound sterling gbp" },
-  { id: "eu", name: "Euro", detail: "EUR · Eurozone", country: null, currency: "EUR", flag: "/flags/eu.svg", keywords: "euro eurozone europe eur" },
-  { id: "gh", name: "Ghanaian Cedi", detail: "GHS · Ghana", country: "GH", currency: "GHS", flag: "/flags/gh.svg", keywords: "ghana cedi ghs" },
-  { id: "cn", name: "Chinese Yuan", detail: "CNY · China", country: "CN", currency: "CNY", flag: "/flags/cn.svg", keywords: "china chinese yuan renminbi cny rmb" },
+  { id: "ng", name: "Nigeria", detail: "NG", country: "NG", currency: "NGN", flag: "/flags/ng.svg", keywords: "nigerian naira ngn" },
+  { id: "gb", name: "United Kingdom", detail: "UK", country: "GB", currency: "GBP", flag: "/flags/gb.svg", keywords: "united kingdom uk britain england pound sterling gbp" },
+  { id: "eu", name: "Europe", detail: "EU", country: null, currency: "EUR", flag: "/flags/eu.svg", keywords: "euro eurozone europe eur" },
+  { id: "gh", name: "Ghana", detail: "GH", country: "GH", currency: "GHS", flag: "/flags/gh.svg", keywords: "ghanaian cedi ghs" },
+  { id: "cn", name: "China", detail: "CN", country: "CN", currency: "CNY", flag: "/flags/cn.svg", keywords: "china chinese yuan renminbi cny rmb" },
 ];
